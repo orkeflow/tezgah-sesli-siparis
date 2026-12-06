@@ -29,16 +29,18 @@ Araştırma ve kararlar: Notion > 🧭 Orkeflow > Ürün planları > "Tezgah: Se
   Bağlama: `python araclar/telegram_bagla.py ata <kisa-ad> <chat_id>`.
 
 ## Toptancı paneli (`app/panel.py`, `app/panel_veri.py`, `app/sablonlar/`)
-Yalnız toptancı içindir; bayi panele giremez. Giriş: firmanın Telegram grubuna `/panel` yazılır, bot
-`/panel/giris#t=<token>` linki atar (10 dk, tek kullanımlık, yalnız sha256 özeti saklanır). Token adresin `#`
-kısmında durur: sunucu kayıtlarına ve Telegram link önizlemesine gitmez; sayfa onu POST ile gönderir. Oturum çerezi
-`tezgah_oturum` (HttpOnly, Secure, 30 gün, yol `/panel`); formlar oturuma bağlı CSRF değeriyle korunur.
+Yalnız toptancı içindir; bayi panele giremez. Giriş: Orkeflow firmaya kalıcı bir link verir
+(`python araclar/panel_linki.py <kisa-ad>`, çıktıdaki link). Link `/panel/giris#k=<anahtar>`; anahtar adresin `#`
+kısmında durur, sunucu kayıtlarına ve link önizlemesine gitmez; sayfa çalışanın adını sorar ve POST eder. Aynı link
+firmadaki herkes içindir; yalnız sha256 özeti `panel_girisleri`'nde saklanır. Yeni link üretmek eskisini ve açık
+oturumları geçersiz kılar (çalışan ayrılınca). Oturum çerezi `tezgah_oturum` (HttpOnly, Secure, 30 gün, yol `/panel`);
+formlar oturuma bağlı CSRF değeriyle korunur. Telegram'daki `/panel` komutu kullanıcı kararıyla kaldırıldı (2026-12-06).
 - Liste: tarih aralığı, durum, bayi araması; dakikada bir yenilenir. Ayrıntı: kalemler, bayi, görüşme özeti, geçmiş.
 - Durumlar `yeni → hazirlaniyor → yolda → teslim`, `yeni|hazirlaniyor → iptal`. İptal ve teslim son durumdur.
   İptalde stok geri eklenir ve gruba not düşer. Her değişiklik `siparis_hareketleri`'ne kimin yaptığıyla yazılır.
 - Adres `TEZGAH_PANEL_ADRESI` (varsayılan Railway adresi). Şema: `sema/0004_panel.sql`.
-- Bir firmanın bütün oturumlarını kapatmak: `python araclar/panel_oturum_kapat.py <kisa-ad>`;
-  `telegram_bagla.py ata` grup değişince bunu kendisi yapar. Canlı deneme: `python araclar/panel_dene.py`.
+- Link aynı kalsın, sadece açık oturumlar kapansın: `python araclar/panel_oturum_kapat.py <kisa-ad>`.
+  Canlı deneme: `python araclar/panel_dene.py`.
 
 ## Rehberler (`rehberler/`)
 - `musteri_rehberi.html`: firmaya giden kurulum rehberi (listeler, telefon yönlendirme, Telegram, deneme),

@@ -11,7 +11,6 @@ from .siparis import TR_SAATI
 DURUMLAR = {"yeni": "Yeni", "hazirlaniyor": "Hazırlanıyor", "yolda": "Yola çıktı", "teslim": "Teslim edildi",
             "iptal": "İptal"}
 GECISLER = {"yeni": ("hazirlaniyor", "iptal"), "hazirlaniyor": ("yolda", "iptal"), "yolda": ("teslim",)}
-GIRIS_SURESI = timedelta(minutes=10)
 OTURUM_SURESI = timedelta(days=30)
 
 
@@ -29,26 +28,21 @@ def gecis_izinli(eski: str, yeni: str) -> bool:
 
 # --- giris ve oturum ---
 
-def sohbetin_firmasi(c, sohbet: str) -> int | None:
-    r = c.run("select id from firmalar where telegram_chat_id=:s", s=str(sohbet))
+def panel_linki_olustur(c, firma_id: int) -> str:
+    """Firmaya verilecek kalici giris anahtari. Yenisi eskisini ve acik oturumlari gecersiz kilar."""
+    firma_oturumlarini_kapat(c, firma_id)
+    c.run("delete from panel_girisleri where firma_id=:f", f=firma_id)
+    anahtar = secrets.token_urlsafe(32)
+    c.run("""insert into panel_girisleri (firma_id, token_ozet, son_kullanma)
+             values (:f, :o, now() + interval '10 years')""", f=firma_id, o=_ozet(anahtar))
+    return anahtar
+
+
+def anahtarla_firma(c, anahtar: str) -> int | None:
+    """Gecerli firma linkiyse firma kimligini doner, son kullanim zamanini isler."""
+    r = c.run("""update panel_girisleri set kullanildi = now()
+                 where token_ozet=:o and son_kullanma > now() returning firma_id""", o=_ozet(anahtar or ""))
     return r[0][0] if r else None
-
-
-def giris_olustur(c, firma_id: int, kim: str, telegram_kullanici_id: int | None) -> str:
-    c.run("delete from panel_girisleri where son_kullanma < now() - interval '1 day'")
-    token = secrets.token_urlsafe(32)
-    c.run("""insert into panel_girisleri (firma_id, token_ozet, kim, telegram_kullanici_id, son_kullanma)
-             values (:f, :o, :k, :t, now() + make_interval(secs => :s))""",
-          f=firma_id, o=_ozet(token), k=kim or None, t=telegram_kullanici_id, s=GIRIS_SURESI.total_seconds())
-    return token
-
-
-def giris_tuket(c, token: str) -> dict | None:
-    """Tek kullanimlik: suresi gecmemis ve kullanilmamissa kullanildi isaretler, firma ve kisiyi doner."""
-    r = satirlar(c, """update panel_girisleri set kullanildi = now()
-                       where token_ozet=:o and kullanildi is null and son_kullanma > now()
-                       returning firma_id, kim""", o=_ozet(token or ""))
-    return r[0] if r else None
 
 
 def oturum_ac(c, firma_id: int, kim: str | None) -> str:
@@ -72,8 +66,7 @@ def oturum_kapat(c, token: str) -> None:
 
 
 def firma_oturumlarini_kapat(c, firma_id: int) -> int:
-    """Telegram grubu degisince ya da isteyince firmanin butun panel oturumlari kapanir."""
-    c.run("delete from panel_girisleri where firma_id=:f", f=firma_id)
+    """Firmanin butun acik panel oturumlarini kapatir (link gecerli kalir)."""
     return len(c.run("delete from panel_oturumlari where firma_id=:f returning id", f=firma_id))
 
 

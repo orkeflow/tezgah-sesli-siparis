@@ -239,7 +239,7 @@ def vapi(govde: dict, arka: BackgroundTasks, f: dict = Depends(firma)):
 
 @app.post("/telegram/guncelleme")
 def telegram(govde: dict, x_telegram_bot_api_secret_token: str = Header(default="")):
-    """Telegram dugmeleri (ad onerisi karari), /start ile sohbet kimligi ogrenme, /panel ile giris linki."""
+    """Telegram dugmeleri (ad onerisi karari) ve /start ile sohbet kimligi ogrenme."""
     sir = os.getenv("TEZGAH_TELEGRAM_WEBHOOK_SIRRI", "")
     if not sir or not hmac.compare_digest(sir, x_telegram_bot_api_secret_token):
         raise HTTPException(status_code=401, detail="yetkisiz")
@@ -267,9 +267,7 @@ def telegram(govde: dict, x_telegram_bot_api_secret_token: str = Header(default=
         bildirim.duzenle(sohbet, q["message"]["message_id"], f"{q['message'].get('text', '')}\n\n{sonuc}")
     elif mesaj := govde.get("message"):
         komut = ((mesaj.get("text") or "").split() or [""])[0].split("@")[0].lower()
-        if komut == "/panel":
-            panel.link_gonder(mesaj)
-        elif komut == "/start" or _bot_gruba_eklendi(mesaj):
+        if komut == "/start" or _bot_gruba_eklendi(mesaj):
             sohbet = mesaj["chat"]["id"]
             bildirim.gonder(str(sohbet), f"Merhaba, ben Tezgah. Sohbet kimliğiniz: {sohbet}. "
                                          "Bunu Orkeflow'a iletin, siparişleriniz buraya gelsin.")

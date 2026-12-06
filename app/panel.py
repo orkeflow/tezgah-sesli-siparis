@@ -1,4 +1,4 @@
-"""Toptanci paneli: Telegram'dan tek kullanimlik linkle girilir, siparisler listelenir, durum degistirilir.
+"""Toptanci paneli: Orkeflow'un firmaya verdigi kalici linkle girilir, siparisler listelenir, durum degistirilir.
 Bayi bu panele giremez."""
 import hmac
 import logging
@@ -34,7 +34,7 @@ def _mesaj(baslik: str, metin: str, durum: int) -> HTMLResponse:
 
 
 def _giris_gerekli() -> HTMLResponse:
-    return _mesaj("Giriş gerekli", "Firmanızın Telegram grubuna /panel yazın. Tezgah size bir giriş linki gönderir.", 401)
+    return _mesaj("Giriş gerekli", "Size verilen panel linkini açın. Linkiniz yoksa Orkeflow'a yazın.", 401)
 
 
 async def _form(istek: Request) -> dict:
@@ -56,40 +56,30 @@ def _tarih(metin: str | None, varsayilan: date) -> date:
         return varsayilan
 
 
-# --- Telegram /panel komutu (main.telegram cagirir) ---
-
-def link_gonder(mesaj: dict) -> None:
-    sohbet = str(mesaj["chat"]["id"])
-    kisi = mesaj.get("from") or {}
-    kim = (kisi.get("first_name") or "").strip()
-    with baglanti() as c:
-        firma_id = panel_veri.sohbetin_firmasi(c, sohbet)
-        if not firma_id:
-            log.info("panel_komutu_bagsiz_sohbet")
-            return
-        token = panel_veri.giris_olustur(c, firma_id, kim, kisi.get("id"))
-    adres = os.getenv("TEZGAH_PANEL_ADRESI", VARSAYILAN_ADRES).rstrip("/")
-    bildirim.gonder(sohbet, f"🔐 {kim + ' için p' if kim else 'P'}anel linki. 10 dakika geçerli, tek kullanımlık:\n"
-                            f"{adres}/panel/giris#t={token}")
+def panel_linki(anahtar: str) -> str:
+    return f"{os.getenv('TEZGAH_PANEL_ADRESI', VARSAYILAN_ADRES).rstrip('/')}/panel/giris#k={anahtar}"
 
 
 # --- giris / cikis ---
 
 @router.get("/giris")
-def giris_sayfasi():
-    # Token adresin # kisminda: sunucuya, kayitlara ve link onizlemesine hic gelmez. Sayfa onu POST ile gonderir.
+def giris_sayfasi(istek: Request):
+    # Anahtar adresin # kisminda: sunucuya, kayitlara ve link onizlemesine hic gelmez. Sayfa onu POST ile gonderir.
+    if _oturum(istek):
+        return RedirectResponse("/panel", status_code=303)
     return _sayfa("giris.html")
 
 
 @router.post("/giris")
 async def giris(istek: Request):
-    token = (await _form(istek)).get("t", "")
+    form = await _form(istek)
+    kim = " ".join(form.get("ad", "").split())[:40] or None
     with baglanti() as c:
-        g = panel_veri.giris_tuket(c, token) if token else None
-        if not g:
-            return _mesaj("Link geçersiz", "Bu link kullanılmış ya da süresi dolmuş. Telegram grubuna yeniden /panel yazın.", 401)
-        oturum = panel_veri.oturum_ac(c, g["firma_id"], g["kim"])
-    log.info("panel_giris firma=%s", g["firma_id"])
+        firma_id = panel_veri.anahtarla_firma(c, form.get("k", "")) if form.get("k") else None
+        if not firma_id:
+            return _mesaj("Link geçersiz", "Bu panel linki artık geçerli değil. Yeni link için Orkeflow'a yazın.", 401)
+        oturum = panel_veri.oturum_ac(c, firma_id, kim)
+    log.info("panel_giris firma=%s", firma_id)
     r = RedirectResponse("/panel", status_code=303)
     r.set_cookie(CEREZ, oturum, max_age=int(panel_veri.OTURUM_SURESI.total_seconds()), path="/panel",
                  httponly=True, secure=True, samesite="lax")
@@ -102,7 +92,7 @@ async def cikis(istek: Request):
     if o and hmac.compare_digest(o["csrf"], (await _form(istek)).get("csrf", "")):
         with baglanti() as c:
             panel_veri.oturum_kapat(c, istek.cookies[CEREZ])
-    r = _mesaj("Çıkış yapıldı", "Yeniden girmek için Telegram grubuna /panel yazın.", 200)
+    r = _mesaj("Çıkış yapıldı", "Yeniden girmek için size verilen panel linkini açın.", 200)
     r.delete_cookie(CEREZ, path="/panel")
     return r
 

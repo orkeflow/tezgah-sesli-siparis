@@ -59,27 +59,34 @@ def test_izinsiz_gecis_hicbir_sey_yazmaz():
     assert not any("update" in s or "insert" in s for s in c.sorgular)
 
 
-# --- giris ---
+# --- giris (firmaya verilen kalici link) ---
 
-def test_giris_sayfasi_tokeni_tuketmez(monkeypatch, istemci):
+def test_giris_sayfasi_anahtari_kullanmaz(monkeypatch, istemci):
     cagrildi = []
-    monkeypatch.setattr(panel_veri, "giris_tuket", lambda c, t: cagrildi.append(t))
+    monkeypatch.setattr(panel_veri, "anahtarla_firma", lambda c, k: cagrildi.append(k))
+    monkeypatch.setattr(panel_veri, "oturum_bul", lambda c, t: None)
     r = istemci.get("/panel/giris")
-    assert r.status_code == 200 and "Panele gir" in r.text
+    assert r.status_code == 200 and "Panele gir" in r.text and "Adınız" in r.text
     assert cagrildi == []
 
 
-def test_gecersiz_token_cerez_vermez(monkeypatch, istemci):
-    monkeypatch.setattr(panel_veri, "giris_tuket", lambda c, t: None)
-    r = istemci.post("/panel/giris", data={"t": "bozuk"}, follow_redirects=False)
+def test_oturumu_olan_giris_sayfasindan_panele_gecer(monkeypatch, istemci):
+    r = _oturumlu(monkeypatch, istemci).get("/panel/giris", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/panel"
+
+
+def test_gecersiz_anahtar_cerez_vermez(monkeypatch, istemci):
+    monkeypatch.setattr(panel_veri, "anahtarla_firma", lambda c, k: None)
+    r = istemci.post("/panel/giris", data={"k": "bozuk", "ad": "Ali"}, follow_redirects=False)
     assert r.status_code == 401 and "tezgah_oturum" not in r.headers.get("set-cookie", "")
 
 
-def test_gecerli_token_guvenli_cerez_verir(monkeypatch, istemci):
-    monkeypatch.setattr(panel_veri, "giris_tuket", lambda c, t: {"firma_id": 7, "kim": "Ahmet"} if t == "iyi" else None)
-    monkeypatch.setattr(panel_veri, "oturum_ac", lambda c, f, k: "yeni-tok")
-    r = istemci.post("/panel/giris", data={"t": "iyi"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/panel"
+def test_gecerli_anahtar_adla_guvenli_cerez_verir(monkeypatch, istemci):
+    acilan = []
+    monkeypatch.setattr(panel_veri, "anahtarla_firma", lambda c, k: 7 if k == "iyi" else None)
+    monkeypatch.setattr(panel_veri, "oturum_ac", lambda c, f, kim: acilan.append((f, kim)) or "yeni-tok")
+    r = istemci.post("/panel/giris", data={"k": "iyi", "ad": "  Ayşe  "}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/panel" and acilan == [(7, "Ayşe")]
     cerez = r.headers["set-cookie"].lower()
     assert "tezgah_oturum=yeni-tok" in cerez and "httponly" in cerez and "secure" in cerez and "samesite=lax" in cerez
 
@@ -148,26 +155,12 @@ def test_hazirlaniyor_gruba_yazmaz(monkeypatch, istemci):
     assert giden == []
 
 
-# --- Telegram /panel komutu ---
+# --- Telegram: /panel komutu artik giris vermez ---
 
-def _telegram(monkeypatch, istemci, sohbet, metin="/panel"):
+def test_panel_komutu_telegramda_sessiz(monkeypatch, istemci):
     giden = []
     monkeypatch.setenv("TEZGAH_TELEGRAM_WEBHOOK_SIRRI", SIR)
-    monkeypatch.setenv("TEZGAH_PANEL_ADRESI", "https://ornek.app")
     monkeypatch.setattr(main.bildirim, "gonder", lambda chat, m, *a, **k: giden.append((chat, m)))
-    monkeypatch.setattr(panel_veri, "sohbetin_firmasi", lambda c, s: 7 if s == "-100" else None)
-    monkeypatch.setattr(panel_veri, "giris_olustur", lambda c, f, kim, tg: "TOKEN123")
     r = istemci.post("/telegram/guncelleme", headers={"X-Telegram-Bot-Api-Secret-Token": SIR},
-                     json={"message": {"chat": {"id": int(sohbet)}, "from": {"id": 9, "first_name": "Ahmet"}, "text": metin}})
-    assert r.status_code == 200
-    return giden
-
-
-def test_panel_komutu_link_gonderir(monkeypatch, istemci):
-    giden = _telegram(monkeypatch, istemci, "-100", "/panel@TezgahSiparis_Bot")
-    assert len(giden) == 1 and giden[0][0] == "-100"
-    assert "https://ornek.app/panel/giris#t=TOKEN123" in giden[0][1] and "Ahmet" in giden[0][1]
-
-
-def test_panel_komutu_bagli_olmayan_sohbette_sessiz(monkeypatch, istemci):
-    assert _telegram(monkeypatch, istemci, "-555") == []
+                     json={"message": {"chat": {"id": -100}, "from": {"id": 9, "first_name": "Ahmet"}, "text": "/panel"}})
+    assert r.status_code == 200 and giden == []

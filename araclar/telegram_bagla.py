@@ -30,9 +30,6 @@ elif komut == "sohbetler":
 elif komut == "ata":
     from app import bildirim
     from app.db import baglanti
-    from app import panel_veri
     with baglanti() as c:
-        fid = c.run("update firmalar set telegram_chat_id=:c where kisa_ad=:k returning id", c=sys.argv[3], k=sys.argv[2])
-        if fid:  # grup degisti: eski gruptan alinmis panel oturumlari kapanir
-            print("kapatilan panel oturumu:", panel_veri.firma_oturumlarini_kapat(c, fid[0][0]))
+        c.run("update firmalar set telegram_chat_id=:c where kisa_ad=:k", c=sys.argv[3], k=sys.argv[2])
     print("deneme mesaji:", bildirim.gonder(sys.argv[3], "✅ Tezgah bağlandı. Telefondan alınan siparişler buraya gelecek."))

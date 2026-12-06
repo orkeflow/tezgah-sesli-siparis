@@ -32,11 +32,11 @@ def stok(c, fid):
     return c.run("select stok from urunler where firma_id=:f and kod='U1'", f=fid)[0][0]
 
 
-def oturum_cerezi(istemci, c, fid):
-    token = panel_veri.giris_olustur(c, fid, "Denemeci", None)
-    r = istemci.post("/panel/giris", data={"t": token}, follow_redirects=False)
+def oturum_cerezi(istemci, c, fid, anahtar=None):
+    anahtar = anahtar or panel_veri.panel_linki_olustur(c, fid)
+    r = istemci.post("/panel/giris", data={"k": anahtar, "ad": "Denemeci"}, follow_redirects=False)
     assert r.status_code == 303, r.status_code
-    return token, re.search(r"tezgah_oturum=([^;]+)", r.headers["set-cookie"])[1]
+    return anahtar, re.search(r"tezgah_oturum=([^;]+)", r.headers["set-cookie"])[1]
 
 
 with baglanti() as c:
@@ -50,15 +50,14 @@ with baglanti() as c:
         assert stok(c, a) == 7
 
         istemci = TestClient(main.app)
-        token_a, cerez_a = oturum_cerezi(istemci, c, a)
-        ikinci = istemci.post("/panel/giris", data={"t": token_a}, follow_redirects=False)
-        print("2) ayni link ikinci kez:", ikinci.status_code)
-        assert ikinci.status_code == 401
+        anahtar_a, cerez_a = oturum_cerezi(istemci, c, a)
+        _, cerez_a2 = oturum_cerezi(istemci, c, a, anahtar_a)
+        print("2) ayni link ikinci kisi icin de calisir:", cerez_a2 != cerez_a)
+        assert cerez_a2 != cerez_a
 
-        c.run("""insert into panel_girisleri (firma_id, token_ozet, son_kullanma)
-                 values (:f, :o, now() - interval '1 minute')""", f=a, o=panel_veri._ozet("eski-link"))
-        print("3) suresi gecmis link:", istemci.post("/panel/giris", data={"t": "eski-link"}).status_code)
-        assert panel_veri.giris_tuket(c, "eski-link") is None
+        uydurma = istemci.post("/panel/giris", data={"k": "uydurma", "ad": "x"}, follow_redirects=False)
+        print("3) uydurma link:", uydurma.status_code)
+        assert uydurma.status_code == 401
 
         liste_a = istemci.get("/panel", cookies={"tezgah_oturum": cerez_a})
         print("4) A paneli siparisi goruyor:", no in liste_a.text)
@@ -91,9 +90,12 @@ with baglanti() as c:
         print("8) iptal edilen geri alinamaz:", tekrar.status_code, "| gecmiste Denemeci:", "Denemeci" in ayrinti.text)
         assert tekrar.status_code == 409 and stok(c, a) == 10 and "Denemeci" in ayrinti.text
 
-        print("9) firma oturumlari kapatildi:", panel_veri.firma_oturumlarini_kapat(c, a),
-              "| sonra panel:", istemci.get("/panel", cookies={"tezgah_oturum": cerez_a}).status_code)
-        assert panel_veri.oturum_bul(c, cerez_a) is None
+        yeni_anahtar = panel_veri.panel_linki_olustur(c, a)
+        eski = istemci.post("/panel/giris", data={"k": anahtar_a, "ad": "x"}, follow_redirects=False)
+        eski_oturum = istemci.get("/panel", cookies={"tezgah_oturum": cerez_a}).status_code
+        oturum_cerezi(istemci, c, a, yeni_anahtar)
+        print("9) link yenilenince eski link:", eski.status_code, "| eski oturum:", eski_oturum, "| yeni link calisiyor")
+        assert eski.status_code == 401 and eski_oturum == 401
         print("\nPANEL DENEMESI GECTI")
     finally:
         for k in FIRMALAR:
