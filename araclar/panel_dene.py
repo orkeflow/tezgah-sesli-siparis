@@ -22,6 +22,12 @@ def firma_ac(c, kisa_ad):
     return fid
 
 
+def firma_sil(c, kisa_ad):
+    # siparis kalemleri urunlere bagli: once siparisler, sonra firma
+    c.run("delete from siparisler where firma_id in (select id from firmalar where kisa_ad=:k)", k=kisa_ad)
+    c.run("delete from firmalar where kisa_ad=:k", k=kisa_ad)
+
+
 def stok(c, fid):
     return c.run("select stok from urunler where firma_id=:f and kod='U1'", f=fid)[0][0]
 
@@ -35,7 +41,7 @@ def oturum_cerezi(istemci, c, fid):
 
 with baglanti() as c:
     for k in FIRMALAR:
-        c.run("delete from firmalar where kisa_ad=:k", k=k)
+        firma_sil(c, k)
     a, b = (firma_ac(c, k) for k in FIRMALAR)
     try:
         s = siparis.kaydet(c, a, "B1", [{"urun_kodu": "U1", "miktar": 3}], "deneme", None)
@@ -91,5 +97,5 @@ with baglanti() as c:
         print("\nPANEL DENEMESI GECTI")
     finally:
         for k in FIRMALAR:
-            c.run("delete from firmalar where kisa_ad=:k", k=k)
+            firma_sil(c, k)
         print("gecici firmalar silindi")
