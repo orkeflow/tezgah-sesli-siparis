@@ -1,0 +1,11 @@
+<header class="ust">
+  <div class="kap">
+    <a class="marka" href="/panel"><i></i>Tezgah</a>
+    <span class="firma">{{ oturum.ad }}</span>
+    <span class="bosluk"></span>
+    <form method="post" action="/panel/cikis" style="margin:0">
+      <input type="hidden" name="csrf" value="{{ oturum.csrf }}">
+      <button class="sade" type="submit">{% if oturum.kim %}{{ oturum.kim }} · {% endif %}Çıkış</button>
+    </form>
+  </div>
+</header>

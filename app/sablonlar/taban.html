@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+{% block bas %}{% endblock %}
+<title>{% block baslik %}Tezgah{% endblock %} · Tezgah</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b4532a'/%3E%3Cpath d='M8 11h16M16 11v13' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --zemin:#f6f4ef; --yuzey:#ffffff; --murekkep:#1d1b17; --soluk:#6b665c; --cizgi:#e4e0d6; --vurgu:#b4532a; --vurgu-yazi:#fff;
+  --yeni-z:#fbeed5; --yeni-y:#8a4f00; --haz-z:#e3eefb; --haz-y:#1d5aa0; --yol-z:#eee6fb; --yol-y:#5f3aa3;
+  --tes-z:#e2f3e7; --tes-y:#256b3d; --ipt-z:#ece9e2; --ipt-y:#6f695e; --tehlike:#b3261e;
+  --golge:0 1px 2px rgba(29,27,23,.06),0 1px 1px rgba(29,27,23,.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --zemin:#161512; --yuzey:#1f1e1a; --murekkep:#efebe3; --soluk:#a39d91; --cizgi:#34322c; --vurgu:#e07a4c; --vurgu-yazi:#1a0d06;
+  --yeni-z:#3a2b12; --yeni-y:#f3c37a; --haz-z:#152a42; --haz-y:#9cc4f2; --yol-z:#2a1f40; --yol-y:#c9b1f2;
+  --tes-z:#14301e; --tes-y:#8fd6a6; --ipt-z:#2b2925; --ipt-y:#a39d91; --tehlike:#f08a80; --golge:none;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--zemin);color:var(--murekkep);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-variant-numeric:tabular-nums}
+a{color:inherit}
+.kap{max-width:980px;margin:0 auto;padding:0 16px}
+header.ust{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--zemin) 92%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--cizgi)}
+header.ust .kap{display:flex;align-items:center;gap:12px;height:56px}
+.marka{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.01em;text-decoration:none}
+.marka i{width:22px;height:22px;border-radius:6px;background:var(--vurgu);display:inline-block;position:relative}
+.marka i::after{content:"";position:absolute;left:5px;right:5px;top:6px;height:2.5px;background:var(--vurgu-yazi);border-radius:2px;
+  box-shadow:0 0 0 0 transparent}
+.firma{color:var(--soluk);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bosluk{flex:1}
+button,.dugme{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--cizgi);background:var(--yuzey);color:var(--murekkep);
+  padding:9px 14px;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.dugme:hover{border-color:var(--soluk)}
+button:focus-visible,.dugme:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--vurgu);outline-offset:2px}
+.birincil{background:var(--vurgu);border-color:var(--vurgu);color:var(--vurgu-yazi);font-weight:600}
+.birincil:hover{border-color:var(--vurgu);filter:brightness(1.06)}
+.sade{border-color:transparent;background:transparent;color:var(--soluk);padding:8px 10px}
+.tehlike{color:var(--tehlike)}
+.kart{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;box-shadow:var(--golge)}
+.rozet{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.rozet::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.d-yeni{background:var(--yeni-z);color:var(--yeni-y)} .d-hazirlaniyor{background:var(--haz-z);color:var(--haz-y)}
+.d-yolda{background:var(--yol-z);color:var(--yol-y)} .d-teslim{background:var(--tes-z);color:var(--tes-y)}
+.d-iptal{background:var(--ipt-z);color:var(--ipt-y)}
+.soluk{color:var(--soluk)}
+main{padding:20px 0 48px}
+h1{font-size:22px;letter-spacing:-.02em;margin:0}
+input,select{font:inherit;color:var(--murekkep);background:var(--yuzey);border:1px solid var(--cizgi);border-radius:10px;padding:8px 10px;min-height:40px}
+</style>
+</head>
+<body>
+{% block govde %}{% endblock %}
+</body>
+</html>

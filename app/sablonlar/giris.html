@@ -1,0 +1,27 @@
+{% extends "taban.html" %}
+{% block baslik %}Giriş{% endblock %}
+{% block govde %}
+<main class="kap" style="min-height:100vh;display:grid;place-items:center;padding:24px 16px">
+  <form class="kart" method="post" action="/panel/giris" id="giris" style="padding:28px 24px;max-width:380px;width:100%;text-align:center">
+    <div class="marka" style="justify-content:center;margin-bottom:18px"><i></i>Tezgah</div>
+    <h1 style="font-size:20px;margin-bottom:6px">Sipariş paneli</h1>
+    <p class="soluk" id="bilgi" style="margin:0 0 20px">Giriş yapılıyor…</p>
+    <input type="hidden" name="t" id="t">
+    <button class="birincil" type="submit" id="dugme" style="width:100%">Panele gir</button>
+  </form>
+</main>
+<script>
+(function () {
+  var m = /[#&]t=([A-Za-z0-9_-]+)/.exec(location.hash);
+  var bilgi = document.getElementById("bilgi"), dugme = document.getElementById("dugme");
+  if (!m) {
+    bilgi.textContent = "Bu linkte giriş bilgisi yok. Firmanızın Telegram grubuna /panel yazın, gelen linke dokunun.";
+    dugme.hidden = true;
+    return;
+  }
+  document.getElementById("t").value = m[1];
+  history.replaceState(null, "", location.pathname);
+  document.getElementById("giris").submit();
+})();
+</script>
+{% endblock %}

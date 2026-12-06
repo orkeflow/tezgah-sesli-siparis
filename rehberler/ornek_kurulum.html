@@ -1,0 +1,290 @@
+<title>Ege Gıda Kurulum Örneği</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Gün gün zaman çizelgesi. Her gün üç sütun: firma, sen, Claude. Dar ekranda sütunlar alt alta. Sonda sadece Orkeflow için teknik ek. */
+:root {
+  --bg: #f5f5f3;
+  --surface: #ffffff;
+  --ink: #23262b;
+  --muted: #5e636b;
+  --line: #dedfdc;
+  --accent: #e3622a;
+  --accent-soft: #fbe7dc;
+  --firm: #2f6f9f;
+  --firm-soft: #e2edf5;
+  --me: #e3622a;
+  --me-soft: #fbe7dc;
+  --ai: #5b5f9e;
+  --ai-soft: #e8e8f4;
+  --warn: #b5541c;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1d20; --surface: #24272b; --ink: #ecebe8; --muted: #a4a7ac; --line: #383b40;
+    --accent: #f07a45; --accent-soft: #3a2a22;
+    --firm: #7fb4dc; --firm-soft: #1f2d38; --me: #f07a45; --me-soft: #3a2a22; --ai: #a6a9e0; --ai-soft: #2a2b3d; --warn: #f0a070;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1d20; --surface: #24272b; --ink: #ecebe8; --muted: #a4a7ac; --line: #383b40;
+  --accent: #f07a45; --accent-soft: #3a2a22;
+  --firm: #7fb4dc; --firm-soft: #1f2d38; --me: #f07a45; --me-soft: #3a2a22; --ai: #a6a9e0; --ai-soft: #2a2b3d; --warn: #f0a070;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 700; }
+h2 { font-size: 1.45rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 500; }
+p { margin: 0; }
+.eyebrow { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.lead { color: var(--muted); font-size: 1.08rem; max-width: 66ch; }
+header { display: grid; gap: 12px; margin-bottom: 24px; }
+
+.firm-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.firm-card div { display: grid; gap: 2px; }
+.firm-card small { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+.firm-card b { font-family: var(--display); font-weight: 500; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { font-size: .82rem; font-weight: 600; border-radius: 999px; padding: 3px 12px; }
+.chip.f { background: var(--firm-soft); color: var(--firm); }
+.chip.m { background: var(--me-soft); color: var(--me); }
+.chip.a { background: var(--ai-soft); color: var(--ai); }
+
+.days { display: grid; gap: 22px; margin-top: 28px; }
+.day { display: grid; grid-template-columns: 110px 1fr; gap: 18px; }
+.day-label { display: grid; align-content: start; gap: 2px; }
+.day-label b { font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.day-label span { font-size: .85rem; color: var(--muted); }
+.day-body { display: grid; gap: 10px; min-width: 0; }
+.day-body > h2 { font-size: 1.2rem; }
+.day-body > p.goal { color: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.col { background: var(--surface); border: 1px solid var(--line); border-top-width: 3px; border-radius: 10px; padding: 12px 14px; display: grid; align-content: start; gap: 6px; min-width: 0; }
+.col.f { border-top-color: var(--firm); }
+.col.m { border-top-color: var(--me); }
+.col.a { border-top-color: var(--ai); }
+.col h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.col.f h3 { color: var(--firm); } .col.m h3 { color: var(--me); } .col.a h3 { color: var(--ai); }
+.col ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .93rem; }
+.done { font-size: .9rem; border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; }
+.done b { color: var(--accent); font-weight: 600; }
+@media (max-width: 760px) {
+  .day { grid-template-columns: 1fr; gap: 8px; }
+  .day-label { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; }
+  .cols { grid-template-columns: 1fr; }
+}
+.say { font-style: italic; color: var(--muted); }
+
+section { margin-top: 52px; display: grid; gap: 14px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 10px; min-width: 0; }
+.box > p { color: var(--muted); }
+.tech { border-style: dashed; }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+ol.steps li::marker { color: var(--accent); font-weight: 700; }
+code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+.gaps { display: grid; gap: 8px; }
+.gap { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.gap .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); margin-top: 8px; }
+.gap p { color: var(--muted); }
+.gap b { color: var(--ink); font-weight: 500; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Tezgah · Örnek kurulum</span>
+    <h1>Bir toptancıyı dört günde Tezgah'a geçirmek</h1>
+    <p class="lead">Hayali bir firma üzerinden, gün gün. Her günde firmanın, senin ve Claude'un ne yaptığı yan yana. Gerçek müşteride sıra aynı, sadece günler kayabilir.</p>
+  </header>
+
+  <div class="firm-card" aria-label="Örnek firma">
+    <div><small>Firma</small><b>Ege Gıda Dağıtım</b></div>
+    <div><small>Yer</small><b>İzmir</b></div>
+    <div><small>Bayi</small><b>85 market ve bakkal</b></div>
+    <div><small>Ürün</small><b>420 kalem</b></div>
+    <div><small>Bugün</small><b>2 kişi telefonla sipariş alıyor</b></div>
+  </div>
+
+  <div class="legend" aria-label="Renkler">
+    <span class="chip f">Firma</span><span class="chip m">Sen</span><span class="chip a">Claude</span>
+  </div>
+
+  <div class="days">
+    <article class="day">
+      <div class="day-label"><b>1. gün</b><span>Tanışma</span></div>
+      <div class="day-body">
+        <h2>Demo ve hazırlık listesi</h2>
+        <p class="goal">Firma sahibi Tezgah'ı kendi kulağıyla duyar, ne göndereceğini öğrenir.</p>
+        <div class="cols">
+          <div class="col f"><h3>Firma</h3><ul>
+            <li>Deneme numarasını arar, "Yıldız Market" gibi sipariş verir.</li>
+            <li>Siparişin Telegram'a düştüğünü görür.</li>
+          </ul></div>
+          <div class="col m"><h3>Sen</h3><ul>
+            <li>Demoyu yaptırırsın, fiyatı konuşursun.</li>
+            <li>Kurulum rehberinin linkini gönderirsin.</li>
+            <li>Firmanın kısa adını belirlersin, örneğin <i>ege-gida</i>.</li>
+          </ul></div>
+          <div class="col a"><h3>Claude</h3><ul>
+            <li>Firmayı Tezgah'ta açar, firmaya ait anahtarı oluşturur.</li>
+            <li>Ürün ve bayi Excel şablonlarını hazırlar.</li>
+          </ul></div>
+        </div>
+        <p class="done"><b>Gün sonu:</b> firma kayıtlı, şablonlar firmada.</p>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-label"><b>2. gün</b><span>Dosyalar</span></div>
+      <div class="day-body">
+        <h2>Ürünler, bayiler, firma bilgisi</h2>
+        <p class="goal">Tezgah'ın neyi satacağını ve kime satacağını öğrenmesi.</p>
+        <div class="cols">
+          <div class="col f"><h3>Firma</h3><ul>
+            <li>Muhasebe programından ürün listesini Excel'e alır.</li>
+            <li>Bayi listesini telefon numaralarıyla gönderir.</li>
+            <li>Teslimat günleri, kesim saati, minimum tutar gibi kuralları yazar.</li>
+            <li>Satış hattı için ayrı bir numara verir.</li>
+          </ul></div>
+          <div class="col m"><h3>Sen</h3><ul>
+            <li>Dosyaları bana iletirsin.</li>
+            <li>Benim sorduğum belirsiz ürünleri firmaya sorarsın.</li>
+          </ul></div>
+          <div class="col a"><h3>Claude</h3><ul>
+            <li>Listeleri yükler, numaraları düzeltir.</li>
+            <li>Bayilerin söyleyebileceği 30 ifadeyle aramayı dener.</li>
+            <li>Karışan ürünleri listeler: <span class="say">"kola litrelik mi kutu mu?"</span></li>
+          </ul></div>
+        </div>
+        <p class="done"><b>Gün sonu:</b> Tezgah Ege Gıda'nın ürünlerini ve bayilerini tanıyor.</p>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-label"><b>3. gün</b><span>Telefon</span></div>
+      <div class="day-body">
+        <h2>Tezgah hattı ve Telegram</h2>
+        <p class="goal">Tezgah'ın gerçek bir Türk numarasından cevap vermesi, siparişlerin ekibe düşmesi.</p>
+        <div class="cols">
+          <div class="col f"><h3>Firma</h3><ul>
+            <li>Netgsm'den kendi adına bir 0232 ya da 0850 numarası alır.</li>
+            <li>Netgsm panelindeki SIP kullanıcı adı ve şifresini iletir.</li>
+            <li>Telegram'da "Tezgah Siparişler" grubunu açıp botu ekler.</li>
+          </ul></div>
+          <div class="col m"><h3>Sen</h3><ul>
+            <li>SIP bilgisini bana güvenli yoldan verirsin. Sohbete yazmak yerine hesap bilgisi dosyasına eklemeni isterim.</li>
+            <li>Gruptan gelen kimlik mesajını bana iletirsin.</li>
+          </ul></div>
+          <div class="col a"><h3>Claude</h3><ul>
+            <li>Ege Gıda için sesli asistanı kurar, açılış cümlesine firma adını koyar.</li>
+            <li>Netgsm hattını Vapi'ye bağlar, numarayı asistana atar.</li>
+            <li>İnsana aktarmayı satış hattıyla kurar.</li>
+            <li>Telegram grubunu bağlar, deneme mesajı atar.</li>
+          </ul></div>
+        </div>
+        <p class="done"><b>Gün sonu:</b> Tezgah hattı arandığında Tezgah cevap veriyor. Bayiler henüz eski numarayı arıyor, yönlendirme kapalı.</p>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-label"><b>4. gün</b><span>Deneme</span></div>
+      <div class="day-body">
+        <h2>Üç deneme araması, sonra yönlendirme</h2>
+        <p class="goal">Gerçek bayilere açmadan önce her şeyin çalıştığını görmek.</p>
+        <div class="cols">
+          <div class="col f"><h3>Firma</h3><ul>
+            <li>Kayıtlı bir bayinin telefonundan sipariş verir.</li>
+            <li>Kayıtsız bir numaradan arar.</li>
+            <li>"Biriyle görüşmek istiyorum" der.</li>
+            <li>Hepsi geçince yönlendirmeyi açar: cevapsız ve meşgulde Tezgah'a.</li>
+          </ul></div>
+          <div class="col m"><h3>Sen</h3><ul>
+            <li>Denemeye telefonda eşlik edersin.</li>
+            <li>Firmaya "bayilerinize bir şey duyurmanıza gerek yok" dersin.</li>
+          </ul></div>
+          <div class="col a"><h3>Claude</h3><ul>
+            <li>Her denemenin kaydını okur, siparişi kontrol eder.</li>
+            <li>Yönlendirmede bayi numarasının gelip gelmediğine bakar.</li>
+            <li>Aksaklık varsa aynı gün düzeltir.</li>
+          </ul></div>
+        </div>
+        <p class="done"><b>Gün sonu:</b> açılamayan çağrılar artık kaybolmuyor, siparişe dönüyor.</p>
+      </div>
+    </article>
+
+    <article class="day">
+      <div class="day-label"><b>İlk hafta</b><span>Takip</span></div>
+      <div class="day-body">
+        <h2>İzleme ve ince ayar</h2>
+        <p class="goal">Gerçek bayilerle ilk hafta. Sorun çıkarsa firma fark etmeden yakalamak.</p>
+        <div class="cols">
+          <div class="col f"><h3>Firma</h3><ul>
+            <li>Siparişleri Telegram'dan hazırlar.</li>
+            <li>"Yeni ürün adı öğrendim" mesajlarında Ekle ya da Ekleme der.</li>
+          </ul></div>
+          <div class="col m"><h3>Sen</h3><ul>
+            <li>Telegram'a gelen ⚠️ denetim uyarılarına bakarsın.</li>
+            <li>Hafta sonunda firmayı arayıp memnuniyeti sorarsın.</li>
+          </ul></div>
+          <div class="col a"><h3>Claude</h3><ul>
+            <li>Uyarı gelen görüşmeleri inceler, talimatı düzeltir.</li>
+            <li>Haftalık kısa rapor çıkarır: çağrı, sipariş, aktarma sayısı.</li>
+          </ul></div>
+        </div>
+        <p class="done"><b>Hafta sonu:</b> firma isterse yönlendirmeyi "her zaman"a çevirir.</p>
+      </div>
+    </article>
+  </div>
+
+  <section>
+    <h2>Firmaya bağlı kararlar</h2>
+    <div class="box">
+      <p>Kurulumda firmaya sorman gereken üç şey var. Gerisini ben hallederim.</p>
+      <ol class="steps">
+        <li><b>Numara kimin adına?</b> Önerim firmanın kendi adına. Hizmeti bırakırsa numara onda kalır, kayıt sorumluluğu da net olur.</li>
+        <li><b>Hangi çağrılar Tezgah'a gitsin?</b> Önerim ilk hafta cevapsız ve meşgul, sonra firma karar verir.</li>
+        <li><b>Satış hattı kim?</b> Ana numaradan farklı, gün içinde açılan bir numara. Genelde satış sorumlusunun cep telefonu.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>Teknik ek</h2>
+    <div class="box tech">
+      <p>Sadece senin için. Bu adımları kurulum günü ben yaparım, sen sadece hangi bilginin nereden geldiğini bil.</p>
+      <h3>Netgsm hattını sesli asistana bağlamak</h3>
+      <ol class="steps">
+        <li>Vapi'de Netgsm için bir hat kaydı açılır: adres <code>sip.netgsm.com.tr</code>, firmanın SIP kullanıcı adı ve şifresi.</li>
+        <li>Firmanın numarası +90 ile başlayacak şekilde Vapi'ye eklenir ve Ege Gıda asistanına atanır.</li>
+        <li>Netgsm panelinde <b>Ses Hizmeti, Ayarlar, SIP Bilgileri</b> sayfasında SIP Trunk açılır. Hedef olarak Vapi'nin verdiği adres yazılır, port 5060.</li>
+        <li>Aynı sayfada arayan öneki 0, aranan öneki +90 yapılır.</li>
+        <li>Numara aranır, Tezgah açıyorsa bağlantı tamam.</li>
+      </ol>
+      <p>Kaynak: <a href="https://bilgibankasi.netgsm.com.tr/yapay-zeka-cagri-entegrasyonlari/vapi-ile-yapay-zeka-cagri-entegrasyonu" target="_blank" rel="noopener">Netgsm bilgi bankası, VAPI ile yapay zeka çağrı entegrasyonu</a></p>
+
+      <h3>Henüz açık olanlar</h3>
+      <div class="gaps">
+        <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>İnsana aktarma kurulu değil.</b> Asistan şu an aktaramıyor, "ekibimiz sizi arayacak" diyor. İlk gerçek numara bağlanınca satış hattıyla kurulup denenecek.</p></div>
+        <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Yönlendirmede arayan numarası.</b> Bazı hatlarda yönlendirilen çağrıda bayinin numarası gelmeyebilir. Gelmezse Tezgah adını sorar, sipariş yine alınır. İlk denemede bakılacak.</p></div>
+        <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Vapi ödeme yöntemi.</b> Gerçek müşteriden önce Vapi hesabına kart eklenmeli. Dakikası yaklaşık 10 sent.</p></div>
+        <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Netgsm dışarı arama.</b> Aktarma büyük ihtimalle hattan dışarı arama ister. Bu yüzden firmanın hattında dışarı arama kapatılmamalı. İlk kurulumda kesinleşecek.</p></div>
+        <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Telegram bot anahtarı.</b> Gerçek müşteriden önce yenilenecek.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Firmaya gönderilecek sayfa ayrı: Tezgah Kurulum Rehberi. Bu sayfa senin için.</footer>
+</div>

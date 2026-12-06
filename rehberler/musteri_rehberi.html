@@ -1,0 +1,378 @@
+<title>Tezgah Kurulum Rehberi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Tek sütun rehber: 4 adım şeridi, sonra her adım kendi bölümünde. Telegram mesajları telefon balonu, Excel örnekleri küçük tablo. */
+:root {
+  --bg: #f5f5f3;
+  --surface: #ffffff;
+  --ink: #23262b;
+  --muted: #5e636b;
+  --line: #dedfdc;
+  --accent: #e3622a;
+  --accent-soft: #fbe7dc;
+  --chat-bg: #dfe8ee;
+  --bubble: #ffffff;
+  --ok: #2f8a4c;
+  --warn: #b5541c;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1d20; --surface: #24272b; --ink: #ecebe8; --muted: #a4a7ac; --line: #383b40;
+    --accent: #f07a45; --accent-soft: #3a2a22; --chat-bg: #17212b; --bubble: #222e3a; --ok: #5cc27e; --warn: #f0a070;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1d20; --surface: #24272b; --ink: #ecebe8; --muted: #a4a7ac; --line: #383b40;
+  --accent: #f07a45; --accent-soft: #3a2a22; --chat-bg: #17212b; --bubble: #222e3a; --ok: #5cc27e; --warn: #f0a070;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 780px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 700; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 500; }
+p { margin: 0; }
+.eyebrow { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.lead { color: var(--muted); font-size: 1.08rem; max-width: 62ch; }
+header { display: grid; gap: 12px; margin-bottom: 28px; }
+section { margin-top: 52px; display: grid; gap: 16px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head .num { font-family: var(--display); font-weight: 700; color: var(--accent); font-size: .9rem; letter-spacing: .04em; }
+.sec-head p { color: var(--muted); max-width: 62ch; }
+
+.strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.strip a { text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.strip a:hover { border-color: var(--accent); }
+.strip b { font-family: var(--display); font-weight: 700; color: var(--accent); }
+.strip span { font-size: .92rem; }
+.strip small { color: var(--muted); font-size: .8rem; }
+@media (max-width: 620px) { .strip { grid-template-columns: 1fr 1fr; } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px; display: grid; gap: 10px; min-width: 0; }
+.card.main { border-color: var(--accent); }
+.card > p { color: var(--muted); }
+.tag { justify-self: start; font-size: .75rem; font-weight: 600; letter-spacing: .04em; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; white-space: nowrap; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+th { background: var(--accent-soft); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+th.key, td.key { color: var(--accent); font-weight: 600; }
+
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+ul.plain li::marker { color: var(--accent); }
+
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .95rem; }
+.flow span { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.flow i { color: var(--accent); font-style: normal; font-weight: 700; }
+
+.codes { display: grid; gap: 8px; }
+.code-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.code-row .what b { display: block; font-weight: 500; }
+.code-row .what small { color: var(--muted); }
+.code-row code { font-family: var(--mono); font-size: .95rem; background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.code-row.rec { border-color: var(--accent); }
+@media (max-width: 560px) { .code-row { grid-template-columns: 1fr auto; } .code-row .what { grid-column: 1 / -1; } }
+.numin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.numin label { font-weight: 500; }
+.numin input { font: inherit; font-family: var(--mono); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 200px; max-width: 100%; }
+.copy { font: inherit; font-size: .8rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+.copy:focus-visible, summary:focus-visible, .numin input:focus-visible, .strip a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.say { border-left: 3px solid var(--accent); padding: 6px 0 6px 14px; font-style: italic; }
+.warn { border-left: 3px solid var(--warn); padding: 6px 0 6px 14px; }
+.warn b { color: var(--warn); }
+
+.chat { background: var(--chat-bg); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
+.chat-head { display: flex; align-items: center; gap: 10px; font-size: .9rem; color: var(--muted); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: .9rem; flex: none; }
+.bubble { background: var(--bubble); border-radius: 4px 14px 14px 14px; padding: 12px 14px; max-width: 460px; white-space: pre-line; font-size: .93rem; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.bubble .time { display: block; text-align: right; font-size: .75rem; color: var(--muted); margin-top: 4px; }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 460px; }
+.btns span { background: var(--bubble); border-radius: 8px; text-align: center; padding: 8px; font-size: .92rem; font-weight: 500; }
+
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 10px; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
+ol.steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: .88rem; }
+ol.steps li > div { min-width: 0; padding-top: 2px; }
+.botname { font-family: var(--display); font-weight: 500; background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.note { font-size: .88rem; color: var(--muted); }
+
+.tests { display: grid; gap: 10px; }
+.test { display: grid; grid-template-columns: auto 1fr; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.test .ic { font-size: 1.3rem; line-height: 1.4; }
+.test b { font-weight: 500; display: block; }
+.test p { color: var(--muted); font-size: .94rem; }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; }
+summary { cursor: pointer; padding: 14px 0; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--accent); font-family: var(--display); font-weight: 700; }
+details[open] summary::after { content: "\2212"; }
+details p { padding: 0 0 16px; color: var(--muted); }
+.faq { display: grid; gap: 8px; }
+.safe { border-left: 3px solid var(--ok); padding: 4px 0 4px 16px; display: grid; gap: 6px; }
+.safe p { color: var(--muted); }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Tezgah · Kurulum rehberi</span>
+    <h1>Bayileriniz aynı numarayı arar, siparişi Tezgah alır</h1>
+    <p class="lead">Tezgah bayilerinizin telefonunu açar, siparişi sizin ürün listenizden alır, özetleyip onaylatır ve ekibinizin Telegram'ına iletir. Kurulum dört adımda, genellikle bir haftada biter.</p>
+  </header>
+
+  <nav class="strip" aria-label="Kurulum adımları">
+    <a href="#dosyalar"><b>1</b><span>Listeleri gönderin</span><small>Ürün, bayi, firma bilgisi</small></a>
+    <a href="#telefon"><b>2</b><span>Telefonu bağlayın</span><small>Numaranız değişmez</small></a>
+    <a href="#telegram"><b>3</b><span>Telegram grubu</span><small>Siparişler buraya düşer</small></a>
+    <a href="#deneme"><b>4</b><span>Deneme ve başlangıç</span><small>Üç deneme araması</small></a>
+  </nav>
+
+  <!-- 1 -->
+  <section id="dosyalar">
+    <div class="sec-head">
+      <span class="num">ADIM 1</span>
+      <h2>Bize gönderecekleriniz</h2>
+      <p>Tezgah sadece sizin listenizdeki ürünleri satar ve sadece sizin yazdığınız bilgileri söyler. Bu yüzden listeler ne kadar düzgünse Tezgah o kadar iyi çalışır.</p>
+    </div>
+
+    <div class="card">
+      <h3>Ürün listesi (Excel)</h3>
+      <p>Muhasebe programınızdan aldığınız liste yeterli. Sütun adları aşağıdaki gibi olsun.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Kod</th><th>Ürün Adı</th><th>Marka</th><th>Kategori</th><th>Birim</th><th>Koli İçi</th><th>Fiyat</th><th>Stok</th><th class="key">Diğer Adlar</th></tr></thead>
+        <tbody>
+          <tr><td>YAG-001</td><td>Ayçiçek Yağı 5 L</td><td>Altınbaşak</td><td>Yağ</td><td>koli</td><td class="num">4</td><td class="num">1240</td><td class="num">180</td><td class="key">beşlik yağ, teneke yağ</td></tr>
+          <tr><td>ICE-002</td><td>Kola 330 ml Kutu</td><td>Serinlik</td><td>İçecek</td><td>koli</td><td class="num">24</td><td class="num">520</td><td class="num">95</td><td class="key">kutu kola, teneke kola</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="plain">
+        <li><b>Birim:</b> bayinin sipariş verdiği birim (koli, paket, çuval, adet).</li>
+        <li><b>Diğer Adlar:</b> bayilerin o ürüne telefonda dediği adlar. Bilmiyorsanız boş bırakın, Tezgah zamanla kendisi öğrenir.</li>
+        <li><b>Fiyat:</b> liste fiyatı, KDV hariç. Tezgah pazarlık yapmaz, indirim vermez.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Bayi listesi (Excel)</h3>
+      <p>Tezgah arayanı telefon numarasından tanır. Numara listede varsa bayiye adıyla hitap eder, adını sormaz.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Kod</th><th>Bayi Adı</th><th>Yetkili</th><th class="key">Telefon</th><th>Adres</th><th>Bölge</th></tr></thead>
+        <tbody>
+          <tr><td>B001</td><td>Yıldız Market</td><td>Murat Kaya</td><td class="key">0532 111 22 33</td><td>Atatürk Cad. No:12</td><td>Merkez</td></tr>
+          <tr><td>B002</td><td>Güneş Bakkaliyesi</td><td>Ayşe Demir</td><td class="key">0505 444 55 66</td><td>Cumhuriyet Mah. 4. Sok.</td><td>Sahil</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Bayinin sipariş için aradığı numarayı yazın. Birden çok numaradan arayan bayi için ayrı satır açabilirsiniz.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Firma bilgileri</h3>
+        <p>Bayilerin sık sorduğu sorulara Tezgah buradan cevap verir. Kısa bir yazı yeterli:</p>
+        <ul class="plain">
+          <li>Bölgelere göre teslimat günleri</li>
+          <li>Sipariş kesim saati</li>
+          <li>Minimum sipariş tutarı</li>
+          <li>Ödeme ve vade</li>
+          <li>Güncel kampanyalar</li>
+          <li>İade ve hasarlı ürün</li>
+          <li>Çalışma saatleri</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Satış hattı numarası</h3>
+        <p>Bayi bir insanla konuşmak isterse ya da Tezgah anlamazsa çağrıyı bu numaraya aktarır.</p>
+        <div class="warn"><b>Önemli:</b> Bu numara Tezgah'a yönlendirdiğiniz ana numaranızdan farklı olmalı. Örneğin satış sorumlusunun cep telefonu. Aynı numara olursa çağrı tekrar Tezgah'a döner.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="telefon">
+    <div class="sec-head">
+      <span class="num">ADIM 2</span>
+      <h2>Telefonu bağlayın</h2>
+      <p>Bayilerinize yeni numara duyurmanız gerekmez. Tezgah için ayrı bir hat açılır, siz de bugünkü numaranızı o hatta yönlendirirsiniz.</p>
+    </div>
+
+    <div class="flow" aria-label="Çağrının yolu">
+      <span>Bayi her zamanki numaranızı arar</span><i>→</i>
+      <span>Numaranız Tezgah hattına yönlendirir</span><i>→</i>
+      <span>Tezgah siparişi alır</span><i>→</i>
+      <span>Telegram grubunuza düşer</span>
+    </div>
+
+    <div class="card">
+      <h3>Tezgah hattını alma</h3>
+      <ol class="steps">
+        <li><div>Netgsm'den firmanız adına bir numara alın: 0850'li ya da şehir kodlu (örneğin 0232) bir sabit numara. Numara sizin adınıza kayıtlı olur, hizmeti bıraksanız da sizde kalır.</div></li>
+        <li><div>Netgsm panelinizdeki <b>Ses Hizmeti, Ayarlar, SIP Bilgileri</b> sayfasında yazan SIP kullanıcı adı ve şifresini bize güvenli yoldan iletin.</div></li>
+        <li><div>Bağlantıyı biz kurarız. Size "Tezgah hattınız hazır" deriz, numarayı bir kez arayıp Tezgah'ı duyarsınız.</div></li>
+      </ol>
+      <p class="note">Netgsm dışında Verimor da aynı şekilde çalışır. Hangisini kullandığınızı bize söylemeniz yeterli.</p>
+    </div>
+
+    <div class="card main">
+      <span class="tag">Önerilen başlangıç</span>
+      <h3>Numaranızı yönlendirme</h3>
+      <p>İlk hafta sadece açamadığınız çağrıları yönlendirin. Ekibiniz alışınca tüm çağrıları Tezgah'a verebilirsiniz.</p>
+      <div class="numin">
+        <label for="tezgahNo">Tezgah hattınız:</label>
+        <input id="tezgahNo" inputmode="tel" autocomplete="off" value="0850 000 00 00" aria-describedby="numNote">
+        <span class="note" id="numNote">Kendi numaranızı yazın, kodlar ona göre değişir.</span>
+      </div>
+      <div class="codes">
+        <div class="code-row rec"><div class="what"><b>Cevap verilmezse</b><small>Kimse açmazsa birkaç çalmadan sonra Tezgah açar.</small></div><code data-pre="**61*">**61*08500000000#</code><button class="copy" type="button">Kopyala</button></div>
+        <div class="code-row rec"><div class="what"><b>Hat meşgulse</b><small>Ekip başka bir görüşmedeyken Tezgah açar.</small></div><code data-pre="**67*">**67*08500000000#</code><button class="copy" type="button">Kopyala</button></div>
+        <div class="code-row"><div class="what"><b>Telefon kapalıysa</b><small>Kapsama dışı ya da kapalı telefonda Tezgah açar.</small></div><code data-pre="**62*">**62*08500000000#</code><button class="copy" type="button">Kopyala</button></div>
+        <div class="code-row"><div class="what"><b>Her zaman</b><small>Tüm çağrıları Tezgah açar. Mesai dışında açıp sabah kapatabilirsiniz.</small></div><code data-pre="**21*">**21*08500000000#</code><button class="copy" type="button">Kopyala</button></div>
+        <div class="code-row"><div class="what"><b>Tüm yönlendirmeleri kapat</b><small>Her şey eski haline döner.</small></div><code>##002#</code><button class="copy" type="button">Kopyala</button></div>
+      </div>
+      <p class="note">Bu kodlar cep hattında çalışır: kodu telefonunuzda tuşlayıp arama tuşuna basın. Turkcell, Vodafone ve Türk Telekom'da aynıdır. Yönlendirilen çağrı hattınızın tarifesine göre ücretlendirilir.</p>
+    </div>
+
+    <div class="card">
+      <h3>Sabit hat ya da santral kullanıyorsanız</h3>
+      <p>Yönlendirmeyi santralinizi kuran firma ya da hat operatörünüz yapar. Onlara şunu söylemeniz yeterli:</p>
+      <p class="say">"Ana numaramıza gelen çağrılar cevapsız kalırsa ya da hat meşgulse şu numaraya yönlendirilsin: <span class="echo">0850 000 00 00</span>. Mesai dışında ise tüm çağrılar bu numaraya gitsin. Arayanın numarası yönlendirmede gizlenmesin."</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="telegram">
+    <div class="sec-head">
+      <span class="num">ADIM 3</span>
+      <h2>Siparişler Telegram'a düşsün</h2>
+      <p>Her sipariş, siparişi hazırlayan herkese aynı anda gelir. Telegram dışında uygulama ya da şifre gerekmez.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="chat" aria-label="Örnek sipariş mesajı">
+        <div class="chat-head"><span class="avatar">T</span>Tezgah Sipariş</div>
+        <div class="bubble">🧾 Yeni sipariş TZ-261206-004
+Bayi: Yıldız Market (B001), Merkez
+Yetkili: Murat Kaya
+
+• 5 koli Ayçiçek Yağı 5 L
+• 3 koli Kola 330 ml Kutu
+
+Liste toplamı: 7.760,00 TL (KDV hariç)
+Telefondan Tezgah ile alındı, saat 10:42.<span class="time">10:42</span></div>
+      </div>
+      <div class="chat" aria-label="Örnek ürün adı önerisi">
+        <div class="chat-head"><span class="avatar">T</span>Tezgah Sipariş</div>
+        <div class="bubble">💡 Tezgah yeni bir ürün adı öğrendi
+
+2 farklı bayi "teneke kola" deyip Kola 330 ml Kutu aldı.
+
+Bu adı tüm bayiler için ekleyeyim mi?<span class="time">11:05</span></div>
+        <div class="btns"><span>✅ Ekle</span><span>❌ Ekleme</span></div>
+      </div>
+    </div>
+
+    <div class="card main">
+      <span class="tag">Önerilen</span>
+      <h3>Ekip grubu</h3>
+      <ol class="steps">
+        <li><div>Telegram'da sağ üstteki kaleme dokunun, <b>Yeni Grup</b> seçin.</div></li>
+        <li><div><span class="botname" id="bot1">@TezgahSiparis_Bot</span> <button class="copy" data-copy="@TezgahSiparis_Bot" type="button">Kopyala</button> aratıp ekleyin. Siparişi görmesi gereken çalışanlarınızı da ekleyin.</div></li>
+        <li><div>Gruba bir ad verin, örneğin <b>Tezgah Siparişler</b>.</div></li>
+        <li><div>Tezgah gruba bir mesaj atar: <i>"Sohbet kimliğiniz: -100…"</i>. Gelmezse gruba <b>/start</b> yazın.</div></li>
+        <li><div>Bu mesajı bize iletin. Bağladığımızda gruba bir deneme mesajı düşer.</div></li>
+      </ol>
+      <p class="note">Tek kişi takip edecekse: botu açıp <b>Başlat</b>'a basın, gelen mesajı bize iletin.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><h3>✅ Ekle</h3><p>Bu ad ürünün diğer adlarına eklenir. Hangi bayi bu adı söylerse Tezgah ürünü sormadan bulur.</p></div>
+      <div class="card"><h3>❌ Ekleme</h3><p>Ad genel listeye girmez. Sadece bu adı kullanan bayiler için hatırlanır.</p></div>
+    </div>
+    <p class="note">Gruptaki herkes karar verebilir. Kimin bastığı mesajın altına yazılır.</p>
+
+    <div class="card main" id="panel">
+      <span class="tag">İsteğe bağlı</span>
+      <h3>Siparişlere panelden bakın</h3>
+      <p>Geçmiş siparişleri tek ekranda görür, tarihe, bayiye ve duruma göre süzersiniz. Her siparişi <b>Hazırlanıyor</b>, <b>Yola çıktı</b>, <b>Teslim edildi</b> ya da <b>İptal</b> diye işaretlersiniz. Şifre yoktur.</p>
+      <ol class="steps">
+        <li><div>Telegram grubunuza <span class="botname">/panel</span> <button class="copy" data-copy="/panel" type="button">Kopyala</button> yazın.</div></li>
+        <li><div>Tezgah size bir giriş linki gönderir. Link 10 dakika geçerlidir ve bir kez kullanılır.</div></li>
+        <li><div>Linke dokunun, panel açılır. Aynı telefonda 30 gün boyunca yeniden giriş gerekmez.</div></li>
+      </ol>
+      <p class="note">İptal edilen siparişin ürünleri stoğa geri eklenir ve gruba kısa bir not düşer. Panelde kimin neyi değiştirdiği yazılır.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="deneme">
+    <div class="sec-head">
+      <span class="num">ADIM 4</span>
+      <h2>Deneme ve başlangıç</h2>
+      <p>Yönlendirmeyi açmadan önce Tezgah hattını üç kez arayın. Üçü de beklendiği gibi giderse yönlendirmeyi açın.</p>
+    </div>
+    <div class="tests">
+      <div class="test"><span class="ic" aria-hidden="true">📞</span><div><b>Listedeki bir bayinin numarasından arayın</b><p>Tezgah bayiyi adıyla karşılamalı. İki ürün sipariş verin, özeti dinleyip "evet" deyin. Sipariş Telegram grubuna düşmeli.</p></div></div>
+      <div class="test"><span class="ic" aria-hidden="true">❓</span><div><b>Listede olmayan bir numaradan arayın</b><p>Tezgah kim olduğunuzu sormalı. Bayi adını söyleyince tanımalı.</p></div></div>
+      <div class="test"><span class="ic" aria-hidden="true">🙋</span><div><b>"Biriyle görüşmek istiyorum" deyin</b><p>Çağrı satış hattınıza aktarılmalı ve satış hattınız çalmalı.</p></div></div>
+    </div>
+    <p class="note">İlk hafta her görüşmeyi biz de takip ederiz. Bir aksaklık görürsek size haber verir, düzeltiriz.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Sık sorulanlar</h2></div>
+    <div class="faq">
+      <details><summary>Fiyat ya da stok değişince ne yapacağız?</summary><p>Güncel ürün listesini bize gönderin, aynı gün yüklenir. Sık değişiyorsa haftalık güncelleme günü belirleyelim.</p></details>
+      <details><summary>Yeni bir bayi eklenince?</summary><p>Bayinin adını, kodunu ve telefonunu bize yazın. Eklenene kadar Tezgah o bayiye adını sorar.</p></details>
+      <details><summary>Bayinin numarası değişti, ne olur?</summary><p>Tezgah bayiyi tanımaz, adını sorar ve siparişi yine alır. Yeni numarayı bize iletin, bir sonraki aramada adıyla karşılar.</p></details>
+      <details><summary>Gece gelen sipariş ne olur?</summary><p>Tezgah 7 gün 24 saat sipariş alır. Gece gelen sipariş sabah Telegram grubunuzda sizi bekler.</p></details>
+      <details><summary>Görüşmeler kaydediliyor mu?</summary><p>Evet, siparişi kontrol edebilmek için görüşmenin yazılı hali saklanır. Tezgah görüşmenin başında bunu bayiye söyler.</p></details>
+      <details><summary>Bir sipariş mesajı gelmedi?</summary><p>Önce botun hala grupta olduğuna bakın, sonra bize yazın. Sipariş Tezgah'ta kayıtlıdır, mesaj gelmese de kaybolmaz.</p></details>
+      <details><summary>Siparişte yanlışlık var, nasıl düzeltirim?</summary><p>Bayiyi arayıp her zamanki gibi düzeltin. Sipariş tümden geçersizse panelden <b>İptal</b> edin, ürünler stoğa geri döner.</p></details>
+      <details><summary>Tezgah'ı geçici olarak kapatmak istersem?</summary><p>Telefonunuzda ##002# tuşlayın, tüm çağrılar yine size gelir. Santralde ise yönlendirmeyi santral firmanız kapatır.</p></details>
+    </div>
+  </section>
+
+  <section class="safe">
+    <h3>Güvenlik için</h3>
+    <p>Telegram grubunu kapalı tutun, davet bağlantısını firma dışına vermeyin. Ayrılan çalışanı gruptan çıkarın ve panel girişlerini kapatmamızı isteyin. Netgsm şifrenizi sadece bize ve güvenli yoldan iletin.</p>
+  </section>
+
+  <footer>Tezgah, Orkeflow'un sesli sipariş hizmetidir. Kurulumda takıldığınız her yerde bize yazın.</footer>
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById("tezgahNo");
+  function digits() { var d = (input.value || "").replace(/\D/g, ""); return d || "08500000000"; }
+  function pretty() { return (input.value || "").trim() || "0850 000 00 00"; }
+  function update() {
+    document.querySelectorAll("code[data-pre]").forEach(function (c) { c.textContent = c.getAttribute("data-pre") + digits() + "#"; });
+    document.querySelectorAll(".echo").forEach(function (e) { e.textContent = pretty(); });
+  }
+  input.addEventListener("input", update);
+  update();
+
+  document.querySelectorAll(".copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var target = b.getAttribute("data-copy") ? document.getElementById("bot1") : b.parentElement.querySelector("code");
+      var text = b.getAttribute("data-copy") || target.textContent;
+      function sel() { var r = document.createRange(); r.selectNodeContents(target); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+      function done() { b.textContent = "Kopyalandı"; setTimeout(function () { b.textContent = "Kopyala"; }, 1500); }
+      try { navigator.clipboard.writeText(text).then(done, sel); } catch (e) { sel(); }
+    });
+  });
+})();
+</script>
