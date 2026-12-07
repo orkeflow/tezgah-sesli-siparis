@@ -97,7 +97,15 @@ def onay_var_mi(soz: str) -> bool:
 
 @app.get("/saglik")
 def saglik():
-    return {"durum": "ok"}
+    """Veritabanina da bakar. HTTP her zaman 200 (Railway'in kurulum kontrolu veritabani yuzunden
+    yeni surumu reddetmesin); gozculer (Watchdog, Ajan) govdedeki 'sorunlu' ifadesine bakar."""
+    try:
+        with baglanti() as c:
+            c.run("select 1")
+        return {"durum": "ok", "veritabani": "ok"}
+    except Exception as e:
+        log.warning("saglik_veritabani_hatasi %s", type(e).__name__)
+        return {"durum": "sorunlu", "veritabani": f"hata: {type(e).__name__}"}
 
 
 @app.post("/f/{kisa_ad}/arac/bayi_bul")
