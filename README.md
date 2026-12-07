@@ -8,7 +8,9 @@ kod, veritabanı ve anahtar paylaşmaz.
 Araştırma ve kararlar: Notion > 🧭 Orkeflow > Ürün planları > "Tezgah: Sesli Sipariş Araştırması".
 
 ## Stack
-- **Ses:** ElevenLabs Agents (Türkçe ses "Ahu"). Ajan, aşağıdaki araçları webhook olarak çağırır.
+- **Ses:** Vapi (firma başına bir asistan; model OpenAI gpt-4.1, ses ElevenLabs "Zeynep", yazıya çevirme
+  Deepgram nova-3). Asistan araçları ve görüşme sonu raporunu sunucuya `POST /vapi/{firma}` ile gönderir.
+  İlk kurulum ElevenLabs Agents üzerindeydi; o yol kapalı.
 - **Sunucu:** FastAPI, Railway projesi `tezgah`, servis `tezgah-sunucu` (7/24, uyku yok: çağrı anında cevap ister).
 - **Veritabanı:** Railway Postgres sunucusunda ayrı `tezgah` veritabanı, ayrı `tezgah_uygulama` rolü.
   Sertifika `sema/db_sertifika.pem` ile sabitli.
@@ -58,14 +60,26 @@ Asistan `araclar/vapi_kur.py <firma>` ile kurulur/güncellenir (talimat: `ajan/t
 Son görüşmeler: `araclar/vapi_son_cagrilar.py`.
 
 ## Araçlar (ajanın çağırdığı uçlar)
-`POST /f/{firma}/arac/{bayi_bul|urun_ara|bilgi_ara|gecen_siparis|siparis_kaydet}`, başlık
-`X-Tezgah-Anahtar`. Çağrı sonu kaydı: `POST /elevenlabs/cagri-sonu` (HMAC imzalı).
+Vapi tek uca yazar: `POST /vapi/{firma}`, başlık `X-Tezgah-Anahtar` (firmanın araç anahtarı). `tool-calls` mesajı
+`bayi_bul|urun_ara|bilgi_ara|gecen_siparis|siparis_kaydet` araçlarını çalıştırır (arayan numara `bayi_bul`'a sunucuca
+eklenir); `end-of-call-report` görüşmeyi `cagrilar`'a yazar ve denetçiyi başlatır. Aynı araçlar doğrudan
+`POST /f/{firma}/arac/<arac>` olarak da açık (denemeler için). Eski `POST /elevenlabs/cagri-sonu` yalnız
+`TEZGAH_ELEVENLABS_WEBHOOK_SIRRI` varsa çalışır; Vapi'de kullanılmaz.
+
+Sağlık: `GET /saglik` veritabanına da bakar. Sorun yoksa `{"durum":"ok","veritabani":"ok"}`; veritabanına
+ulaşamazsa yine HTTP 200 ile `{"durum":"sorunlu","veritabani":"hata: <Tür>"}` döner (Railway kurulum kontrolü yeni
+sürümü reddetmesin diye). Gözcüler gövdedeki `sorunlu`'ya bakar.
 
 ## Yeni firma
 1. `python araclar/firma_ekle.py <kisa-ad> "<Firma Adı>"` (anahtar master.env'e yazılır)
 2. Klasöre `urunler.xlsx`, `bayiler.xlsx`, `bilgi.md` koy, `python araclar/yukle.py <kisa-ad> <klasör>`
 3. Arama kalitesi: `python araclar/arama_dene.py <kisa-ad>`
-4. ElevenLabs'te firmaya ajan + araçlar, `firmalar.telegram_chat_id` ve `elevenlabs_ajan_id` doldurulur.
+4. Vapi asistanı: `python araclar/vapi_kur.py <kisa-ad>` (araç anahtarını master.env'den alır, firma adını,
+   talimatı, araçları ve ürün/bayi adlarını koyar; ilk çalışmada `firmalar.vapi_asistan_id`'yi yazar, sonra günceller).
+   Seçenekler: `--model`, `--ses <11labs voiceId | azure>`. Başka bir ElevenLabs sesi seçilirse önce
+   `python araclar/vapi_ses.py <voice_id>`. Kontrol: `araclar/vapi_kontrol.py`, sohbet denemesi: `araclar/vapi_sohbet_dene.py`.
+5. Telegram: firma grubu bota ekler (sohbet kimliği kendiliğinden yazılır) ya da `telegram_bagla.py ata <kisa-ad> <chat_id>`.
+6. Telefon: firmanın Netgsm numarası Vapi'ye bağlanır ve asistana atanır (yukarıda "Rehberler").
 
 ## Kurulum ve deploy
 `python -m venv .venv && .venv/Scripts/pip install -r requirements.txt -r requirements-dev.txt`,

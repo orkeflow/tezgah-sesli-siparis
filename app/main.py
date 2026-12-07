@@ -1,4 +1,4 @@
-"""Tezgah sunucusu: ElevenLabs ses ajaninin cagirdigi araclar + cagri sonu kaydi."""
+"""Tezgah sunucusu: Vapi ses asistaninin cagirdigi araclar, cagri sonu kaydi, Telegram dugmeleri ve toptanci paneli."""
 import hashlib
 import hmac
 import json
