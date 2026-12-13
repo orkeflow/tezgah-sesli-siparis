@@ -13,7 +13,7 @@ Araştırma ve kararlar: Notion > 🧭 Orkeflow > Ürün planları > "Tezgah: Se
   İlk kurulum ElevenLabs Agents üzerindeydi; o yol kapalı.
 - **Sunucu:** FastAPI, Railway projesi `tezgah`, servis `tezgah-sunucu` (7/24, uyku yok: çağrı anında cevap ister).
 - **Veritabanı:** Railway Postgres sunucusunda ayrı `tezgah` veritabanı, ayrı `tezgah_uygulama` rolü.
-  Sertifika `sema/db_sertifika.pem` ile sabitli.
+  Bağlantı, sunucunun kök sertifikası `sema/db_kok_sertifika.pem` ile doğrulanır; sunucu adı da denetlenir.
 - **RAG:** pgvector + pg_trgm karma arama. Ürünler ve firma bilgi metni OpenAI `text-embedding-3-small`
   ile vektörlenir; arama anlam (0.5) + yazı benzerliği (0.5) puanıyla sıralanır. Söylenen sayılar
   ("yirmi beş kiloluk") rakama çevrilir. Sonuç `kesin / belirsiz / bulunamadi` döner; belirsizde ajan sorar.

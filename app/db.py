@@ -11,18 +11,17 @@ import pg8000.native
 _havuz: "queue.LifoQueue[pg8000.native.Connection]" = queue.LifoQueue(maxsize=5)
 
 
-SERTIFIKA = Path(__file__).resolve().parent.parent / "sema" / "db_sertifika.pem"
+SERTIFIKA = Path(__file__).resolve().parent.parent / "sema" / "db_kok_sertifika.pem"
 
 
 def _ssl_baglami():
     if os.getenv("TEZGAH_DB_SSL", "acik") == "kapali":
         return None
-    # Railway Postgres kendi kok sertifikasiyla imzali (CN=localhost). Sunucunun sertifikasini
-    # sabitliyoruz: yalniz tam bu sertifikayi sunan sunucuya baglaniriz (2029'a kadar gecerli).
-    b = ssl.create_default_context(cafile=str(SERTIFIKA))
-    b.check_hostname = False
-    b.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
-    return b
+    # Railway Postgres kendi kokuyle (CN=root-ca, 2029-01-31'e kadar gecerli) imzali. Koku sabitliyoruz ve
+    # sunucu adini denetliyoruz: yalniz bu kokun imzaladigi, baglandigimiz ada kesilmis sertifika kabul edilir.
+    # Sunucu sertifikasinin kendisini sabitleme: Railway guvenlik guncellemesinde onu yeniden uretiyor
+    # (2026-12-12'de oldu, sunucu veritabanina baglanamadi). Kok, veritabani diskinde kalir.
+    return ssl.create_default_context(cafile=str(SERTIFIKA))
 
 
 def _yeni() -> pg8000.native.Connection:
