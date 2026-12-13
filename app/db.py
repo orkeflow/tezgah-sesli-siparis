@@ -21,7 +21,11 @@ def _ssl_baglami():
     # sunucu adini denetliyoruz: yalniz bu kokun imzaladigi, baglandigimiz ada kesilmis sertifika kabul edilir.
     # Sunucu sertifikasinin kendisini sabitleme: Railway guvenlik guncellemesinde onu yeniden uretiyor
     # (2026-12-12'de oldu, sunucu veritabanina baglanamadi). Kok, veritabani diskinde kalir.
-    return ssl.create_default_context(cafile=str(SERTIFIKA))
+    b = ssl.create_default_context(cafile=str(SERTIFIKA))
+    # Railway'in kokunde "key usage" alani yok; Python 3.13+ varsayilani olan siki denetim onu reddeder.
+    # Zincir ve sunucu adi denetimi aynen surer, yalniz bu bicim kurali kapanir.
+    b.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    return b
 
 
 def _yeni() -> pg8000.native.Connection:
