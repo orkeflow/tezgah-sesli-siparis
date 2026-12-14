@@ -164,3 +164,29 @@ def test_panel_komutu_telegramda_sessiz(monkeypatch, istemci):
     r = istemci.post("/telegram/guncelleme", headers={"X-Telegram-Bot-Api-Secret-Token": SIR},
                      json={"message": {"chat": {"id": -100}, "from": {"id": 9, "first_name": "Ahmet"}, "text": "/panel"}})
     assert r.status_code == 200 and giden == []
+
+
+class _DetayBag:
+    """Telefonla gelmis (cagri_id dolu) bir siparisin detay sorgularini cevaplar."""
+    def __init__(self):
+        self.columns = None
+
+    def run(self, sql, **p):
+        from datetime import datetime, timezone
+        if "from siparisler s join bayiler" in sql:
+            ad = ["id", "no", "durum", "notu", "toplam", "cagri_id", "olusturma",
+                  "bayi_ad", "bayi_kod", "yetkili", "telefon", "adres", "bolge"]
+            self.columns = [{"name": a} for a in ad]
+            return [[5, "TZ-1", "yeni", None, 100, "cagri-9", datetime(2026, 12, 6, 9, tzinfo=timezone.utc),
+                     "Bayi", "B001", "Ali", "+90", "Adres", "Ege"]]
+        if "from cagrilar" in sql:
+            assert "cagri-9" in p.values()
+            self.columns = [{"name": "ozet"}, {"name": "sure_sn"}]
+            return [["Kola siparisi", 42]]
+        self.columns = None
+        return []
+
+
+def test_telefon_siparisi_detayi_acilir():
+    s = panel_veri.siparis(_DetayBag(), 7, "TZ-1")
+    assert s["ozet"] == "Kola siparisi" and s["sure_sn"] == 42

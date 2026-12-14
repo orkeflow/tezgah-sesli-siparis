@@ -115,7 +115,7 @@ def siparis(c, firma_id: int, no: str) -> dict | None:
         k["tutar"] = float(k["birim_fiyat"] or 0) * k["miktar"]
     s["ozet"] = None
     if s["cagri_id"]:
-        o = satirlar(c, "select ozet, sure_sn from cagrilar where cagri_id=:c and firma_id=:f", c=s["cagri_id"], f=firma_id)
+        o = satirlar(c, "select ozet, sure_sn from cagrilar where cagri_id=:cid and firma_id=:f", cid=s["cagri_id"], f=firma_id)
         if o:
             s["ozet"], s["sure_sn"] = o[0]["ozet"], o[0]["sure_sn"]
     s["hareketler"] = satirlar(c, """select eski, yeni, kim, zaman from siparis_hareketleri
