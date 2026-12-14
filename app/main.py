@@ -7,7 +7,7 @@ import os
 import time
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from . import arama, bildirim, denetci, ogrenme, panel, siparis
@@ -93,6 +93,12 @@ def onay_var_mi(soz: str) -> bool:
     s = sade(soz)
     kelimeler = set(s.split())
     return bool(kelimeler & _EVET or "hi hi" in s) and not (kelimeler & _HAYIR)
+
+
+@app.get("/", include_in_schema=False)
+def ana_adres():
+    """Ana adresi acan firma bos bir hata yerine panelin giris sayfasini gorsun."""
+    return RedirectResponse("/panel", status_code=303)
 
 
 @app.get("/saglik")

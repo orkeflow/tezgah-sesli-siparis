@@ -190,3 +190,8 @@ class _DetayBag:
 def test_telefon_siparisi_detayi_acilir():
     s = panel_veri.siparis(_DetayBag(), 7, "TZ-1")
     assert s["ozet"] == "Kola siparisi" and s["sure_sn"] == 42
+
+
+def test_ana_adres_panele_gider(istemci):
+    r = istemci.get("/", follow_redirects=False)
+    assert r.status_code in (302, 303, 307) and r.headers["location"] == "/panel"
