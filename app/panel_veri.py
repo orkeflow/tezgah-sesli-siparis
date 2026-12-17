@@ -1,4 +1,4 @@
-"""Toptanci paneli veri katmani: giris linki, oturum, siparis listesi/ayrintisi, durum degistirme.
+"""Toptanci paneli veri katmani: giris linki, oturum, siparis listesi/ayrintisi, durum degistirme, ad onerileri.
 Her siparis sorgusu firma_id ile suzulur; firma oturumdan gelir, kullanicidan asla."""
 import hashlib
 import secrets
@@ -55,7 +55,9 @@ def oturum_ac(c, firma_id: int, kim: str | None) -> str:
 
 
 def oturum_bul(c, token: str) -> dict | None:
-    r = satirlar(c, """select o.firma_id, o.kim, o.csrf, f.kisa_ad, f.ad, f.telegram_chat_id
+    r = satirlar(c, """select o.firma_id, o.kim, o.csrf, f.kisa_ad, f.ad,
+                              (select count(*) from ad_onerileri a where a.firma_id = f.id and a.durum = 'bekliyor')
+                                as oneri_sayisi
                        from panel_oturumlari o join firmalar f on f.id = o.firma_id
                        where o.token_ozet=:o and o.son_kullanma > now()""", o=_ozet(token))
     return r[0] if r else None
@@ -148,3 +150,31 @@ def durum_degistir(c, firma_id: int, no: str, yeni: str, kim: str | None) -> dic
         c.run("rollback")
         raise
     return {"no": no, "eski": eski, "yeni": yeni}
+
+
+def son_durum(c, firma_id: int) -> dict:
+    """Panelin 15 saniyede bir sordugu ozet: en son siparis, bekleyen 'yeni' sayisi, bekleyen oneri sayisi."""
+    r = satirlar(c, """select (select no from siparisler where firma_id=:f order by olusturma desc, id desc limit 1) as son_no,
+                              (select count(*) from siparisler where firma_id=:f and durum='yeni') as yeni_sayisi,
+                              (select count(*) from ad_onerileri where firma_id=:f and durum='bekliyor') as oneri""",
+                 f=firma_id)[0]
+    return {"son_no": r["son_no"], "yeni_sayisi": int(r["yeni_sayisi"]), "oneri": int(r["oneri"])}
+
+
+# --- ad onerileri ---
+
+def oneri_sayisi(c, firma_id: int) -> int:
+    return c.run("select count(*) from ad_onerileri where firma_id=:f and durum='bekliyor'", f=firma_id)[0][0]
+
+
+def bekleyen_oneriler(c, firma_id: int) -> list[dict]:
+    """Birden cok bayinin ayni urune verdigi yeni ad: firma 'Ekle' derse herkes icin gecerli olur."""
+    sonuc = satirlar(c, """
+        select o.id, o.ifade_orijinal, o.olusturma, u.kod as urun_kod, u.ad as urun_ad,
+               (select count(distinct a.bayi_id) from bayi_urun_adlari a
+                where a.firma_id = o.firma_id and a.ifade = o.ifade and a.urun_id = o.urun_id) as bayi_sayisi
+        from ad_onerileri o join urunler u on u.id = o.urun_id
+        where o.firma_id=:f and o.durum='bekliyor' order by o.olusturma desc limit 200""", f=firma_id)
+    for o in sonuc:
+        o["tarih"] = _tr(o.pop("olusturma")).strftime("%d.%m.%Y")
+    return sonuc

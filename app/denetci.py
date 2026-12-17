@@ -1,5 +1,5 @@
 """Hatali konusma denetcisi: her gorusme bitince ikinci bir yapay zeka konusmayi Tezgah'in kurallarina gore okur.
-Sorun varsa isletmeciye (Orkeflow) Telegram'dan bildirir. Sonuc cagrilar.denetim'e yazilir."""
+Sorun varsa isletmeciye (Orkeflow) e-postayla bildirir. Sonuc cagrilar.denetim'e yazilir."""
 import json
 import logging
 import os

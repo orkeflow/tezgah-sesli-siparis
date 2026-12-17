@@ -8,7 +8,7 @@ from app import main
 
 def _hazirla(monkeypatch):
     gorulen = {}
-    main.app.dependency_overrides[main.firma] = lambda: {"id": 1, "kisa_ad": "x", "telegram_chat_id": None}
+    main.app.dependency_overrides[main.firma] = lambda: {"id": 1, "kisa_ad": "x"}
 
     def sahte_bayi(g, f):
         gorulen["bayi"] = g.model_dump()
@@ -52,7 +52,7 @@ def test_onay_kilidi():
 
 
 def test_onaysiz_siparis_kaydedilmez():
-    main.app.dependency_overrides[main.firma] = lambda: {"id": 1, "kisa_ad": "x", "telegram_chat_id": None}
+    main.app.dependency_overrides[main.firma] = lambda: {"id": 1, "kisa_ad": "x"}
     r = TestClient(main.app).post("/f/x/arac/siparis_kaydet", json={
         "bayi_kodu": "B001", "kalemler": [{"urun_kodu": "YAG-001", "miktar": 2}], "bayi_onay_sozu": "Kolay istiyorum."})
     main.app.dependency_overrides.clear()

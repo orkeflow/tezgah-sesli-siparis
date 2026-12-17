@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Tek sütun rehber: 4 adım şeridi, sonra her adım kendi bölümünde. Telegram mesajları telefon balonu, Excel örnekleri küçük tablo. */
+/* Tek sütun rehber: 4 adım şeridi, sonra her adım kendi bölümünde. Panel örneği ve Excel örnekleri küçük tablo. */
 :root {
   --bg: #f5f5f3;
   --surface: #ffffff;
@@ -131,13 +131,13 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
   <header>
     <span class="eyebrow">Tezgah · Kurulum rehberi</span>
     <h1>Bayileriniz aynı numarayı arar, siparişi Tezgah alır</h1>
-    <p class="lead">Tezgah bayilerinizin telefonunu açar, siparişi sizin ürün listenizden alır, özetleyip onaylatır ve ekibinizin Telegram'ına iletir. Kurulum dört adımda, genellikle bir haftada biter.</p>
+    <p class="lead">Tezgah bayilerinizin telefonunu açar, siparişi sizin ürün listenizden alır, özetleyip onaylatır ve firmanıza özel panele düşürür. Kurulum dört adımda, genellikle bir haftada biter.</p>
   </header>
 
   <nav class="strip" aria-label="Kurulum adımları">
     <a href="#dosyalar"><b>1</b><span>Listeleri gönderin</span><small>Ürün, bayi, firma bilgisi</small></a>
     <a href="#telefon"><b>2</b><span>Telefonu bağlayın</span><small>Numaranız değişmez</small></a>
-    <a href="#telegram"><b>3</b><span>Telegram grubu</span><small>Siparişler buraya düşer</small></a>
+    <a href="#panel"><b>3</b><span>Paneli açın</span><small>Siparişler buraya düşer</small></a>
     <a href="#deneme"><b>4</b><span>Deneme ve başlangıç</span><small>Üç deneme araması</small></a>
   </nav>
 
@@ -213,7 +213,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
       <span>Bayi her zamanki numaranızı arar</span><i>→</i>
       <span>Numaranız Tezgah hattına yönlendirir</span><i>→</i>
       <span>Tezgah siparişi alır</span><i>→</i>
-      <span>Telegram grubunuza düşer</span>
+      <span>Panelinize düşer</span>
     </div>
 
     <div class="card">
@@ -253,67 +253,56 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
   </section>
 
   <!-- 3 -->
-  <section id="telegram">
+  <section id="panel">
     <div class="sec-head">
       <span class="num">ADIM 3</span>
-      <h2>Siparişler Telegram'a düşsün</h2>
-      <p>Her sipariş, siparişi hazırlayan herkese aynı anda gelir. Telegram dışında uygulama ya da şifre gerekmez.</p>
+      <h2>Siparişler panelinize düşsün</h2>
+      <p>Her sipariş firmanıza özel panele düşer. Siparişi hazırlayan herkes aynı linki açar. Uygulama ya da şifre gerekmez.</p>
     </div>
 
-    <div class="grid2">
-      <div class="chat" aria-label="Örnek sipariş mesajı">
-        <div class="chat-head"><span class="avatar">T</span>Tezgah Sipariş</div>
-        <div class="bubble">🧾 Yeni sipariş TZ-261206-004
-Bayi: Yıldız Market (B001), Merkez
-Yetkili: Murat Kaya
-
-• 5 koli Ayçiçek Yağı 5 L
-• 3 koli Kola 330 ml Kutu
-
-Liste toplamı: 7.760,00 TL (KDV hariç)
-Telefondan Tezgah ile alındı, saat 10:42.<span class="time">10:42</span></div>
-      </div>
-      <div class="chat" aria-label="Örnek ürün adı önerisi">
-        <div class="chat-head"><span class="avatar">T</span>Tezgah Sipariş</div>
-        <div class="bubble">💡 Tezgah yeni bir ürün adı öğrendi
-
-2 farklı bayi "teneke kola" deyip Kola 330 ml Kutu aldı.
-
-Bu adı tüm bayiler için ekleyeyim mi?<span class="time">11:05</span></div>
-        <div class="btns"><span>✅ Ekle</span><span>❌ Ekleme</span></div>
-      </div>
+    <div class="card" aria-label="Örnek panel görünümü">
+      <div class="chat-head"><span class="avatar">T</span><b>Siparişler</b><span>·</span><span>Öneriler (1)</span><span>·</span><span aria-hidden="true">🔔</span></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Sipariş</th><th>Bayi</th><th>Ürünler</th><th>Tutar</th><th>Durum</th><th>Saat</th></tr></thead>
+        <tbody>
+          <tr><td>TZ-261206-004</td><td>Yıldız Market</td><td>5 koli Ayçiçek Yağı 5 L, 3 koli Kola 330 ml Kutu</td><td class="num">7.760,00 TL</td><td class="key">Yeni</td><td>10:42</td></tr>
+          <tr><td>TZ-261206-003</td><td>Güneş Bakkaliyesi</td><td>2 koli Kola 330 ml Kutu</td><td class="num">1.040,00 TL</td><td>Hazırlanıyor</td><td>09:15</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Tutarlar liste fiyatıyla, KDV hariç. Yeni sipariş gelince sekme başlığında "(1) Yeni sipariş" yazar.</p>
     </div>
 
     <div class="card main">
       <span class="tag">Önerilen</span>
-      <h3>Ekip grubu</h3>
+      <h3>Panel linkiniz</h3>
+      <p>Siparişleri tek ekranda görür, tarihe, bayiye ve duruma göre süzersiniz. Her siparişi <b>Hazırlanıyor</b>, <b>Yola çıktı</b>, <b>Teslim edildi</b> ya da <b>İptal</b> diye işaretlersiniz.</p>
       <ol class="steps">
-        <li><div>Telegram'da sağ üstteki kaleme dokunun, <b>Yeni Grup</b> seçin.</div></li>
-        <li><div><span class="botname" id="bot1">@TezgahSiparis_Bot</span> <button class="copy" data-copy="@TezgahSiparis_Bot" type="button">Kopyala</button> aratıp ekleyin. Siparişi görmesi gereken çalışanlarınızı da ekleyin.</div></li>
-        <li><div>Gruba bir ad verin, örneğin <b>Tezgah Siparişler</b>.</div></li>
-        <li><div>Tezgah gruba bir mesaj atar: <i>"Sohbet kimliğiniz: -100…"</i>. Gelmezse gruba <b>/start</b> yazın.</div></li>
-        <li><div>Bu mesajı bize iletin. Bağladığımızda gruba bir deneme mesajı düşer.</div></li>
+        <li><div>Kurulumda size firmanıza özel, kalıcı bir <b>panel linki</b> veririz.</div></li>
+        <li><div>Linki açın, adınızı yazın, <b>Panele gir</b>'e basın. Siparişte yaptığınız değişikliklerin yanında bu ad görünür.</div></li>
+        <li><div>Aynı telefonda 30 gün boyunca yeniden giriş gerekmez. Linki siparişlere bakacak çalışanlarınızla paylaşın. Herkes kendi adını yazar.</div></li>
       </ol>
-      <p class="note">Tek kişi takip edecekse: botu açıp <b>Başlat</b>'a basın, gelen mesajı bize iletin.</p>
     </div>
 
+    <div class="card main">
+      <span class="tag">Sipariş masası</span>
+      <h3>Yeni siparişte zil çalsın</h3>
+      <ol class="steps">
+        <li><div>Paneli sipariş masasındaki bilgisayarda ya da tablette açın.</div></li>
+        <li><div>Üstteki zile 🔕 bir kez dokunun. Zil 🔔 olur.</div></li>
+        <li><div>Sekmeyi açık bırakın. Yeni sipariş gelince kısa bir zil çalar. Liste kendiliğinden yenilenir.</div></li>
+      </ol>
+      <p class="note">Tarayıcılar, sayfaya bir kez dokunulmadan ses çalmaz. Bu yüzden zile dokunmak şart. Sekme kapanırsa zil susar, sipariş yine panelde bekler.</p>
+    </div>
+
+    <div class="card">
+      <h3>Yeni ürün adları</h3>
+      <p>Farklı bayiler bir ürüne aynı yeni adı söyleyince panelin üstünde <b>Öneriler</b> yazısı ve bir sayı çıkar. Örneğin 2 farklı bayi "teneke kola" deyip Kola 330 ml Kutu aldı. Öneriyi açıp karar verirsiniz.</p>
+    </div>
     <div class="grid2">
       <div class="card"><h3>✅ Ekle</h3><p>Bu ad ürünün diğer adlarına eklenir. Hangi bayi bu adı söylerse Tezgah ürünü sormadan bulur.</p></div>
       <div class="card"><h3>❌ Ekleme</h3><p>Ad genel listeye girmez. Sadece bu adı kullanan bayiler için hatırlanır.</p></div>
     </div>
-    <p class="note">Gruptaki herkes karar verebilir. Kimin bastığı mesajın altına yazılır.</p>
-
-    <div class="card main" id="panel">
-      <span class="tag">İsteğe bağlı</span>
-      <h3>Siparişlere panelden bakın</h3>
-      <p>Geçmiş siparişleri tek ekranda görür, tarihe, bayiye ve duruma göre süzersiniz. Her siparişi <b>Hazırlanıyor</b>, <b>Yola çıktı</b>, <b>Teslim edildi</b> ya da <b>İptal</b> diye işaretlersiniz. Şifre yoktur.</p>
-      <ol class="steps">
-        <li><div>Kurulumda size firmanıza özel bir <b>panel linki</b> veririz.</div></li>
-        <li><div>Linki açın, adınızı yazın, <b>Panele gir</b>'e basın. Siparişte yaptığınız değişikliklerin yanında bu ad görünür.</div></li>
-        <li><div>Aynı telefonda 30 gün boyunca yeniden giriş gerekmez. Linki siparişlere bakacak çalışanlarınızla paylaşabilirsiniz.</div></li>
-      </ol>
-      <p class="note">İptal edilen siparişin ürünleri stoğa geri eklenir ve gruba kısa bir not düşer. Panelde kimin neyi değiştirdiği yazılır.</p>
-    </div>
+    <p class="note">Paneli açan herkes karar verebilir. Kimin karar verdiği panelde yazılır. İptal edilen siparişin ürünleri de stoğa geri eklenir. Panelde kimin neyi değiştirdiği görünür.</p>
   </section>
 
   <!-- 4 -->
@@ -324,7 +313,7 @@ Bu adı tüm bayiler için ekleyeyim mi?<span class="time">11:05</span></div>
       <p>Yönlendirmeyi açmadan önce Tezgah hattını üç kez arayın. Üçü de beklendiği gibi giderse yönlendirmeyi açın.</p>
     </div>
     <div class="tests">
-      <div class="test"><span class="ic" aria-hidden="true">📞</span><div><b>Listedeki bir bayinin numarasından arayın</b><p>Tezgah bayiyi adıyla karşılamalı. İki ürün sipariş verin, özeti dinleyip "evet" deyin. Sipariş Telegram grubuna düşmeli.</p></div></div>
+      <div class="test"><span class="ic" aria-hidden="true">📞</span><div><b>Listedeki bir bayinin numarasından arayın</b><p>Tezgah bayiyi adıyla karşılamalı. İki ürün sipariş verin, özeti dinleyip "evet" deyin. Sipariş panelde görünmeli, zil açıksa çalmalı.</p></div></div>
       <div class="test"><span class="ic" aria-hidden="true">❓</span><div><b>Listede olmayan bir numaradan arayın</b><p>Tezgah kim olduğunuzu sormalı. Bayi adını söyleyince tanımalı.</p></div></div>
       <div class="test"><span class="ic" aria-hidden="true">🙋</span><div><b>"Biriyle görüşmek istiyorum" deyin</b><p>Çağrı satış hattınıza aktarılmalı ve satış hattınız çalmalı.</p></div></div>
     </div>
@@ -337,9 +326,10 @@ Bu adı tüm bayiler için ekleyeyim mi?<span class="time">11:05</span></div>
       <details><summary>Fiyat ya da stok değişince ne yapacağız?</summary><p>Güncel ürün listesini bize gönderin, aynı gün yüklenir. Sık değişiyorsa haftalık güncelleme günü belirleyelim.</p></details>
       <details><summary>Yeni bir bayi eklenince?</summary><p>Bayinin adını, kodunu ve telefonunu bize yazın. Eklenene kadar Tezgah o bayiye adını sorar.</p></details>
       <details><summary>Bayinin numarası değişti, ne olur?</summary><p>Tezgah bayiyi tanımaz, adını sorar ve siparişi yine alır. Yeni numarayı bize iletin, bir sonraki aramada adıyla karşılar.</p></details>
-      <details><summary>Gece gelen sipariş ne olur?</summary><p>Tezgah 7 gün 24 saat sipariş alır. Gece gelen sipariş sabah Telegram grubunuzda sizi bekler.</p></details>
+      <details><summary>Gece gelen sipariş ne olur?</summary><p>Tezgah 7 gün 24 saat sipariş alır. Gece gelen sipariş sabah panelinizde sizi bekler.</p></details>
       <details><summary>Görüşmeler kaydediliyor mu?</summary><p>Evet, siparişi kontrol edebilmek için görüşmenin yazılı hali saklanır. Tezgah görüşmenin başında bunu bayiye söyler.</p></details>
-      <details><summary>Bir sipariş mesajı gelmedi?</summary><p>Önce botun hala grupta olduğuna bakın, sonra bize yazın. Sipariş Tezgah'ta kayıtlıdır, mesaj gelmese de kaybolmaz.</p></details>
+      <details><summary>Zil çalmadı?</summary><p>Zile sayfa her açıldığında bir kez dokunmak gerekir. Sayfa yenilendiyse ya da tarayıcı kapandıysa yeniden dokunun. Sipariş zil çalmasa da listede görünür, kaybolmaz.</p></details>
+      <details><summary>Panelde bir sipariş görünmüyor?</summary><p>Önce sayfayı yenileyin ve tarih süzgecine bakın. Yine yoksa bize yazın, görüşme kaydından bakarız.</p></details>
       <details><summary>Siparişte yanlışlık var, nasıl düzeltirim?</summary><p>Bayiyi arayıp her zamanki gibi düzeltin. Sipariş tümden geçersizse panelden <b>İptal</b> edin, ürünler stoğa geri döner.</p></details>
       <details><summary>Tezgah'ı geçici olarak kapatmak istersem?</summary><p>Telefonunuzda ##002# tuşlayın, tüm çağrılar yine size gelir. Santralde ise yönlendirmeyi santral firmanız kapatır.</p></details>
     </div>
@@ -347,7 +337,7 @@ Bu adı tüm bayiler için ekleyeyim mi?<span class="time">11:05</span></div>
 
   <section class="safe">
     <h3>Güvenlik için</h3>
-    <p>Telegram grubunu kapalı tutun, davet bağlantısını firma dışına vermeyin. Ayrılan çalışanı gruptan çıkarın ve bizden yeni panel linki isteyin; eski link o anda kapanır. Netgsm şifrenizi sadece bize ve güvenli yoldan iletin.</p>
+    <p>Panel linkini firma dışına vermeyin. Bir çalışan ayrılırsa bizden yeni panel linki isteyin, eski link o anda kapanır. Netgsm şifrenizi sadece bize ve güvenli yoldan iletin.</p>
   </section>
 
   <footer>Tezgah, Orkeflow'un sesli sipariş hizmetidir. Kurulumda takıldığınız her yerde bize yazın.</footer>

@@ -131,7 +131,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
         <div class="cols">
           <div class="col f"><h3>Firma</h3><ul>
             <li>Deneme numarasını arar, "Yıldız Market" gibi sipariş verir.</li>
-            <li>Siparişin Telegram'a düştüğünü görür.</li>
+            <li>Siparişin panele düştüğünü görür.</li>
           </ul></div>
           <div class="col m"><h3>Sen</h3><ul>
             <li>Demoyu yaptırırsın, fiyatı konuşursun.</li>
@@ -176,23 +176,24 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
     <article class="day">
       <div class="day-label"><b>3. gün</b><span>Telefon</span></div>
       <div class="day-body">
-        <h2>Tezgah hattı ve Telegram</h2>
-        <p class="goal">Tezgah'ın gerçek bir Türk numarasından cevap vermesi, siparişlerin ekibe düşmesi.</p>
+        <h2>Tezgah hattı ve panel</h2>
+        <p class="goal">Tezgah'ın gerçek bir Türk numarasından cevap vermesi, siparişlerin firmanın paneline düşmesi.</p>
         <div class="cols">
           <div class="col f"><h3>Firma</h3><ul>
             <li>Netgsm'den kendi adına bir 0232 ya da 0850 numarası alır.</li>
             <li>Netgsm panelindeki SIP kullanıcı adı ve şifresini iletir.</li>
-            <li>Telegram'da "Tezgah Siparişler" grubunu açıp botu ekler.</li>
+            <li>Panel linkini sipariş masasındaki bilgisayarda ya da tablette açar, adını yazar.</li>
+            <li>Üstteki zile bir kez dokunur, sekmeyi açık bırakır.</li>
           </ul></div>
           <div class="col m"><h3>Sen</h3><ul>
             <li>SIP bilgisini bana güvenli yoldan verirsin. Sohbete yazmak yerine hesap bilgisi dosyasına eklemeni isterim.</li>
-            <li>Gruptan gelen kimlik mesajını bana iletirsin.</li>
+            <li>Panel linkini firmaya iletirsin. Linki siparişe bakan herkesle paylaşabileceklerini söylersin.</li>
           </ul></div>
           <div class="col a"><h3>Claude</h3><ul>
             <li>Ege Gıda için sesli asistanı kurar, açılış cümlesine firma adını koyar.</li>
             <li>Netgsm hattını Vapi'ye bağlar, numarayı asistana atar.</li>
             <li>İnsana aktarmayı satış hattıyla kurar.</li>
-            <li>Telegram grubunu bağlar, deneme mesajı atar.</li>
+            <li>Ege Gıda'nın kalıcı panel linkini araçla üretir, sana verir.</li>
           </ul></div>
         </div>
         <p class="done"><b>Gün sonu:</b> Tezgah hattı arandığında Tezgah cevap veriyor. Bayiler henüz eski numarayı arıyor, yönlendirme kapalı.</p>
@@ -209,6 +210,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
             <li>Kayıtlı bir bayinin telefonundan sipariş verir.</li>
             <li>Kayıtsız bir numaradan arar.</li>
             <li>"Biriyle görüşmek istiyorum" der.</li>
+            <li>Deneme siparişini panelde görür, zilin çaldığını duyar.</li>
             <li>Hepsi geçince yönlendirmeyi açar: cevapsız ve meşgulde Tezgah'a.</li>
           </ul></div>
           <div class="col m"><h3>Sen</h3><ul>
@@ -216,7 +218,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
             <li>Firmaya "bayilerinize bir şey duyurmanıza gerek yok" dersin.</li>
           </ul></div>
           <div class="col a"><h3>Claude</h3><ul>
-            <li>Her denemenin kaydını okur, siparişi kontrol eder.</li>
+            <li>Her denemenin kaydını okur, siparişi panelde kontrol eder.</li>
             <li>Yönlendirmede bayi numarasının gelip gelmediğine bakar.</li>
             <li>Aksaklık varsa aynı gün düzeltir.</li>
           </ul></div>
@@ -232,11 +234,11 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
         <p class="goal">Gerçek bayilerle ilk hafta. Sorun çıkarsa firma fark etmeden yakalamak.</p>
         <div class="cols">
           <div class="col f"><h3>Firma</h3><ul>
-            <li>Siparişleri Telegram'dan hazırlar.</li>
-            <li>"Yeni ürün adı öğrendim" mesajlarında Ekle ya da Ekleme der.</li>
+            <li>Siparişleri panelden hazırlar, durumunu işaretler.</li>
+            <li>Panelin üstünde Öneriler çıkınca Ekle ya da Ekleme der.</li>
           </ul></div>
           <div class="col m"><h3>Sen</h3><ul>
-            <li>Telegram'a gelen ⚠️ denetim uyarılarına bakarsın.</li>
+            <li>info@orkeflow.com kutusuna gelen ⚠️ denetim uyarılarına bakarsın. Firma bu uyarıları görmez.</li>
             <li>Hafta sonunda firmayı arayıp memnuniyeti sorarsın.</li>
           </ul></div>
           <div class="col a"><h3>Claude</h3><ul>
@@ -281,7 +283,6 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
         <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Yönlendirmede arayan numarası.</b> Bazı hatlarda yönlendirilen çağrıda bayinin numarası gelmeyebilir. Gelmezse Tezgah adını sorar, sipariş yine alınır. İlk denemede bakılacak.</p></div>
         <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Vapi ödeme yöntemi.</b> Gerçek müşteriden önce Vapi hesabına kart eklenmeli. Dakikası yaklaşık 10 sent.</p></div>
         <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Netgsm dışarı arama.</b> Aktarma büyük ihtimalle hattan dışarı arama ister. Bu yüzden firmanın hattında dışarı arama kapatılmamalı. İlk kurulumda kesinleşecek.</p></div>
-        <div class="gap"><span class="dot" aria-hidden="true"></span><p><b>Telegram bot anahtarı.</b> Gerçek müşteriden önce yenilenecek.</p></div>
       </div>
     </div>
   </section>

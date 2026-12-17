@@ -6,8 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import main, panel, panel_veri
 
-SIR = "deneme-sirri"
-OTURUM = {"firma_id": 7, "kisa_ad": "a", "ad": "A Gıda", "telegram_chat_id": "-100", "kim": "Ahmet", "csrf": "c1"}
+OTURUM = {"firma_id": 7, "kisa_ad": "a", "ad": "A Gıda", "oneri_sayisi": 2, "kim": "Ahmet", "csrf": "c1"}
 
 
 @contextmanager
@@ -134,36 +133,79 @@ def test_csrfsiz_durum_istegi_reddedilir(monkeypatch, istemci):
     assert r.status_code == 403 and cagrildi == []
 
 
-def test_iptal_gruba_not_atar(monkeypatch, istemci):
-    giden = []
+def test_iptal_sonrasi_siparise_doner(monkeypatch, istemci):
+    gorulen = []
     monkeypatch.setattr(panel_veri, "durum_degistir",
-                        lambda c, f, no, yeni, kim: {"no": no, "eski": "yeni", "yeni": yeni})
-    monkeypatch.setattr(panel.bildirim, "gonder", lambda chat, metin, *a, **k: giden.append((chat, metin)))
+                        lambda c, f, no, yeni, kim: gorulen.append((f, no, yeni, kim)) or {"no": no, "eski": "yeni", "yeni": yeni})
     r = _oturumlu(monkeypatch, istemci).post("/panel/siparis/TZ-1/durum", data={"durum": "iptal", "csrf": "c1"},
                                               follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/panel/siparis/TZ-1"
-    assert giden == [("-100", "❌ TZ-1 iptal edildi (Ahmet). Stok geri eklendi.")]
+    assert gorulen == [(7, "TZ-1", "iptal", "Ahmet")]
 
 
-def test_hazirlaniyor_gruba_yazmaz(monkeypatch, istemci):
-    giden = []
-    monkeypatch.setattr(panel_veri, "durum_degistir",
-                        lambda c, f, no, yeni, kim: {"no": no, "eski": "yeni", "yeni": yeni})
-    monkeypatch.setattr(panel.bildirim, "gonder", lambda *a, **k: giden.append(a))
-    _oturumlu(monkeypatch, istemci).post("/panel/siparis/TZ-1/durum", data={"durum": "hazirlaniyor", "csrf": "c1"},
-                                         follow_redirects=False)
-    assert giden == []
+# --- yeni siparis zili ---
+
+def test_durum_ozeti_oturumsuz_reddedilir(monkeypatch, istemci):
+    monkeypatch.setattr(panel_veri, "oturum_bul", lambda c, t: None)
+    assert istemci.get("/panel/durum.json").status_code == 401
 
 
-# --- Telegram: /panel komutu artik giris vermez ---
+def test_durum_ozeti_oturumun_firmasini_sorar(monkeypatch, istemci):
+    gorulen = []
+    monkeypatch.setattr(panel_veri, "son_durum",
+                        lambda c, f: gorulen.append(f) or {"son_no": "TZ-9", "yeni_sayisi": 1, "oneri": 0})
+    r = _oturumlu(monkeypatch, istemci).get("/panel/durum.json")
+    assert r.status_code == 200 and r.json()["son_no"] == "TZ-9" and gorulen == [7]
+    assert r.headers["cache-control"] == "no-store"
 
-def test_panel_komutu_telegramda_sessiz(monkeypatch, istemci):
-    giden = []
-    monkeypatch.setenv("TEZGAH_TELEGRAM_WEBHOOK_SIRRI", SIR)
-    monkeypatch.setattr(main.bildirim, "gonder", lambda chat, m, *a, **k: giden.append((chat, m)))
-    r = istemci.post("/telegram/guncelleme", headers={"X-Telegram-Bot-Api-Secret-Token": SIR},
-                     json={"message": {"chat": {"id": -100}, "from": {"id": 9, "first_name": "Ahmet"}, "text": "/panel"}})
-    assert r.status_code == 200 and giden == []
+
+def test_panel_ust_kisminda_zil_ve_oneri_sayisi(monkeypatch, istemci):
+    monkeypatch.setattr(panel_veri, "siparisler", lambda c, firma_id, **k: [])
+    r = _oturumlu(monkeypatch, istemci).get("/panel")
+    assert 'id="zil"' in r.text and "/panel/durum.json" in r.text and 'id="oneri-sayi">2<' in r.text
+    assert "Telegram" not in r.text
+
+
+# --- urun adi onerileri ---
+
+def test_oneriler_oturumun_firmasiyla_listelenir_ve_kacislanir(monkeypatch, istemci):
+    gorulen = []
+    monkeypatch.setattr(panel_veri, "bekleyen_oneriler", lambda c, f: gorulen.append(f) or [
+        {"id": 3, "ifade_orijinal": "<b>teneke</b> kola", "urun_ad": "Kola 330 ml", "urun_kod": "ICE-002",
+         "bayi_sayisi": 2, "tarih": "17.12.2026"}])
+    r = _oturumlu(monkeypatch, istemci).get("/panel/oneriler")
+    assert r.status_code == 200 and gorulen == [7]
+    assert "Kola 330 ml" in r.text and "<b>teneke" not in r.text and "&lt;b&gt;teneke" in r.text
+    assert 'action="/panel/oneri/3"' in r.text
+
+
+def test_oneri_karari_csrfsiz_reddedilir(monkeypatch, istemci):
+    cagrildi = []
+    monkeypatch.setattr(panel.ogrenme, "oneri_karari", lambda *a: cagrildi.append(a))
+    r = _oturumlu(monkeypatch, istemci).post("/panel/oneri/3", data={"karar": "e"})
+    assert r.status_code == 403 and cagrildi == []
+
+
+def test_oneri_karari_oturumun_firmasi_ve_kisisiyle_verilir(monkeypatch, istemci):
+    cagrildi = []
+    monkeypatch.setattr(panel.ogrenme, "oneri_karari",
+                        lambda c, f, i, onay, kim: cagrildi.append((f, i, onay, kim)) or {"durum": "onaylandi"})
+    r = _oturumlu(monkeypatch, istemci).post("/panel/oneri/3", data={"karar": "e", "csrf": "c1"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/panel/oneriler"
+    assert cagrildi == [(7, 3, True, "Ahmet")]
+
+
+def test_baska_firmanin_onerisine_karar_verilemez(monkeypatch, istemci):
+    monkeypatch.setattr(panel.ogrenme, "oneri_karari", lambda *a: None)
+    r = _oturumlu(monkeypatch, istemci).post("/panel/oneri/99", data={"karar": "h", "csrf": "c1"})
+    assert r.status_code == 404
+
+
+def test_anlamsiz_karar_reddedilir(monkeypatch, istemci):
+    cagrildi = []
+    monkeypatch.setattr(panel.ogrenme, "oneri_karari", lambda *a: cagrildi.append(a))
+    r = _oturumlu(monkeypatch, istemci).post("/panel/oneri/3", data={"karar": "x", "csrf": "c1"})
+    assert r.status_code == 400 and cagrildi == []
 
 
 class _DetayBag:

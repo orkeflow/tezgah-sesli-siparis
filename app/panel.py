@@ -1,4 +1,5 @@
-"""Toptanci paneli: Orkeflow'un firmaya verdigi kalici linkle girilir, siparisler listelenir, durum degistirilir.
+"""Toptanci paneli: Orkeflow'un firmaya verdigi kalici linkle girilir, siparisler listelenir, durum degistirilir,
+urun adi onerileri karara baglanir.
 Bayi bu panele giremez."""
 import hmac
 import logging
@@ -8,10 +9,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader
 
-from . import bildirim, panel_veri
+from . import bicim, ogrenme, panel_veri
 from .db import baglanti
 from .siparis import TR_SAATI
 
@@ -21,7 +22,7 @@ CEREZ = "tezgah_oturum"
 VARSAYILAN_ADRES = "https://tezgah-sunucu-production.up.railway.app"
 
 _sablon = Environment(loader=FileSystemLoader(Path(__file__).parent / "sablonlar"), autoescape=True)
-_sablon.filters["tl"] = bildirim._tl
+_sablon.filters["tl"] = bicim.tl
 _sablon.globals["DURUMLAR"] = panel_veri.DURUMLAR
 
 
@@ -148,6 +149,44 @@ async def durum_degistir(istek: Request, no: str):
     except panel_veri.DurumHatasi as e:
         return _mesaj("Durum değiştirilemedi", str(e), 409)
     log.info("panel_durum firma=%s no=%s %s->%s", o["firma_id"], no, d["eski"], d["yeni"])
-    if d["yeni"] == "iptal":
-        bildirim.gonder(o["telegram_chat_id"], f"❌ {no} iptal edildi ({o['kim'] or 'panel'}). Stok geri eklendi.")
     return RedirectResponse(f"/panel/siparis/{quote(no)}", status_code=303)
+
+
+@router.get("/durum.json")
+def durum_ozeti(istek: Request):
+    """Panel sayfalari 15 saniyede bir sorar: yeni siparis geldiyse zil calar."""
+    o = _oturum(istek)
+    if not o:
+        return JSONResponse({"hata": "giris_gerekli"}, status_code=401)
+    with baglanti() as c:
+        return panel_veri.son_durum(c, o["firma_id"])
+
+
+# --- urun adi onerileri ---
+
+@router.get("/oneriler")
+def oneriler(istek: Request):
+    o = _oturum(istek)
+    if not o:
+        return _giris_gerekli()
+    with baglanti() as c:
+        liste = panel_veri.bekleyen_oneriler(c, o["firma_id"])
+    return _sayfa("oneriler.html", oturum=o, oneriler=liste)
+
+
+@router.post("/oneri/{oneri_id}")
+async def oneri_karari(istek: Request, oneri_id: int):
+    o = _oturum(istek)
+    if not o:
+        return _giris_gerekli()
+    form = await _form(istek)
+    if not hmac.compare_digest(o["csrf"], form.get("csrf", "")):
+        return _mesaj("İstek reddedildi", "Sayfayı yenileyip yeniden deneyin.", 403)
+    if form.get("karar") not in ("e", "h"):
+        return _mesaj("Karar anlaşılmadı", "Ekle ya da Ekleme düğmesine basın.", 400)
+    with baglanti() as c:
+        sonuc = ogrenme.oneri_karari(c, o["firma_id"], oneri_id, form["karar"] == "e", o["kim"])
+    if not sonuc:
+        return _mesaj("Öneri bulunamadı", "Bu öneri yok ya da başka bir firmaya ait.", 404)
+    log.info("panel_oneri firma=%s oneri=%s %s", o["firma_id"], oneri_id, sonuc["durum"])
+    return RedirectResponse("/panel/oneriler", status_code=303)

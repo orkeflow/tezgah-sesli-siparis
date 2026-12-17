@@ -2,8 +2,8 @@
 
 - Bayiye ozel: siparis kaydedilince bayinin urun icin kullandigi soz -> urun eslesmesi kendiliginden ogrenilir.
   Sonraki aramada ayni soz bu urunu ilk aday ve 'kesin' yapar (bayi_aliskanligi).
-- Firma geneli: ayni soz ayni urun icin ONERI_ESIGI kadar farkli bayide gorulurse firmaya Telegram'dan
-  'Ekleyeyim mi?' diye sorulur. Onaylanirsa urunun diger adlarina eklenir ve vektoru yenilenir.
+- Firma geneli: ayni soz ayni urun icin ONERI_ESIGI kadar farkli bayide gorulurse panele ad onerisi
+  duser, firma 'Ekle/Ekleme' der. Onaylanirsa urunun diger adlarina eklenir ve vektoru yenilenir.
 """
 import logging
 import os
@@ -82,11 +82,12 @@ def siparisten_ogren(c, firma_id: int, bayi_id: int, eslesmeler: list[tuple[str,
     return yeni_oneriler
 
 
-def oneri_karari(c, oneri_id: int, onay: bool) -> dict | None:
-    """Firmanin karari. Onaysa urunun diger adlarina ekler, arama metnini ve vektorunu yeniler."""
+def oneri_karari(c, firma_id: int, oneri_id: int, onay: bool, kim: str | None = None) -> dict | None:
+    """Firmanin karari (yalniz kendi onerisine). Onaysa urunun diger adlarina ekler, arama metnini ve vektorunu yeniler."""
     r = satirlar(c, """select o.id, o.firma_id, o.ifade_orijinal, o.durum, u.id as urun_id, u.ad, u.marka, u.kategori,
                               u.birim, u.koli_ici, u.diger_adlar
-                       from ad_onerileri o join urunler u on u.id = o.urun_id where o.id=:i""", i=oneri_id)
+                       from ad_onerileri o join urunler u on u.id = o.urun_id
+                       where o.id=:i and o.firma_id=:f""", i=oneri_id, f=firma_id)
     if not r or r[0]["durum"] != "bekliyor":
         return r[0] if r else None
     o = r[0]
@@ -96,8 +97,8 @@ def oneri_karari(c, oneri_id: int, onay: bool) -> dict | None:
         v = gomme.sql_bicimi(gomme.vektor(urun_anlam_metni(o)))
         c.run("""update urunler set diger_adlar=:d, arama_metni=:a, gomme=cast(:v as vector) where id=:u""",
               d=o["diger_adlar"], a=arama_metni, v=v, u=o["urun_id"])
-    c.run("update ad_onerileri set durum=:d, karar_zamani=now() where id=:i",
-          d="onaylandi" if onay else "reddedildi", i=oneri_id)
+    c.run("update ad_onerileri set durum=:d, karar_zamani=now(), karar_veren=:k where id=:i and firma_id=:f",
+          d="onaylandi" if onay else "reddedildi", k=kim, i=oneri_id, f=firma_id)
     o["durum"] = "onaylandi" if onay else "reddedildi"
     log.info("oneri_karari id=%s durum=%s", oneri_id, o["durum"])
     return o

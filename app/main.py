@@ -1,4 +1,4 @@
-"""Tezgah sunucusu: Vapi ses asistaninin cagirdigi araclar, cagri sonu kaydi, Telegram dugmeleri ve toptanci paneli."""
+"""Tezgah sunucusu: Vapi ses asistaninin cagirdigi araclar, cagri sonu kaydi ve toptanci paneli."""
 import hashlib
 import hmac
 import json
@@ -10,12 +10,12 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Re
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from . import arama, bildirim, denetci, ogrenme, panel, siparis
+from . import arama, denetci, eposta, ogrenme, panel, siparis
 from .db import baglanti, satirlar
 from .metin import sade
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-logging.getLogger("httpx").setLevel(logging.WARNING)  # istek adresinde Telegram anahtari var, kayda dusmesin
+logging.getLogger("httpx").setLevel(logging.WARNING)  # istek adresleri kayda dusmesin
 log = logging.getLogger("tezgah")
 app = FastAPI(title="Tezgah", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(panel.router)
@@ -44,7 +44,7 @@ def anahtar_ozeti(anahtar: str) -> str:
 
 def firma(kisa_ad: str, x_tezgah_anahtar: str = Header(default="")) -> dict:
     with baglanti() as c:
-        r = satirlar(c, "select id, kisa_ad, ad, arac_anahtari_ozet, telegram_chat_id from firmalar where kisa_ad=:k",
+        r = satirlar(c, "select id, kisa_ad, ad, arac_anahtari_ozet from firmalar where kisa_ad=:k",
                      k=kisa_ad)
     if not r or not x_tezgah_anahtar or not hmac.compare_digest(r[0]["arac_anahtari_ozet"], anahtar_ozeti(x_tezgah_anahtar)):
         raise HTTPException(status_code=401, detail="yetkisiz")
@@ -154,7 +154,6 @@ def arac_siparis_kaydet(g: SiparisKaydet, arka: BackgroundTasks, f: dict = Depen
     except siparis.SiparisHatasi as e:
         log.info("siparis_reddedildi firma=%s sorunlar=%s", f["kisa_ad"], e.sorunlar)
         return {"kaydedildi": False, "sorunlar": e.sorunlar}
-    arka.add_task(bildirim.gonder, f["telegram_chat_id"], bildirim.siparis_metni(s))
     eslesme = [(k.bayinin_soyledigi, k.urun_kodu) for k in g.kalemler if k.bayinin_soyledigi]
     if eslesme:
         arka.add_task(siparisten_ogren, f, s["bayi"]["id"], eslesme)
@@ -164,7 +163,7 @@ def arac_siparis_kaydet(g: SiparisKaydet, arka: BackgroundTasks, f: dict = Depen
 
 
 def siparisten_ogren(f: dict, bayi_id: int, eslesme: list[tuple[str, str]]):
-    """Arka planda: bayiye ozel adlari ogren, esik asildiysa firmaya 'Ekleyeyim mi?' diye sor."""
+    """Arka planda: bayiye ozel adlari ogren, esik asildiysa panele ad onerisi dusur."""
     try:
         with baglanti() as c:
             kodlar = {r["kod"].lower(): r["id"] for r in satirlar(
@@ -172,15 +171,13 @@ def siparisten_ogren(f: dict, bayi_id: int, eslesme: list[tuple[str, str]]):
                 f=f["id"], k=[k.lower() for _, k in eslesme])}
             ciftler = [(soz, kodlar[k.lower()]) for soz, k in eslesme if k.lower() in kodlar]
             oneriler = ogrenme.siparisten_ogren(c, f["id"], bayi_id, ciftler)
-        for o in oneriler:
-            bildirim.gonder(f["telegram_chat_id"], bildirim.oneri_metni(o), bildirim.oneri_dugmeleri(o["id"]))
         log.info("ogrenme firma=%s cift=%s yeni_oneri=%s", f["kisa_ad"], len(ciftler), len(oneriler))
     except Exception:
         log.exception("ogrenme_hatasi")
 
 
 def denetle_ve_bildir(f: dict, cagri_id: str, mesajlar: list[dict]):
-    """Arka planda: gorusmeyi denetle, sonucu kaydet, sorun varsa isletmeciye bildir."""
+    """Arka planda: gorusmeyi denetle, sonucu kaydet, sorun varsa Orkeflow'a e-posta at."""
     try:
         metin = denetci.dokum(mesajlar)
         if not metin.strip():
@@ -191,7 +188,7 @@ def denetle_ve_bildir(f: dict, cagri_id: str, mesajlar: list[dict]):
                   d=json.dumps(d, ensure_ascii=False), c=cagri_id)
         log.info("denetim firma=%s cagri=%s puan=%s sorun=%s", f["kisa_ad"], cagri_id, d["puan"], len(d["sorunlar"]))
         if denetci.bildirilmeli(d):
-            bildirim.gonder(os.getenv("TEZGAH_OPERATOR_CHAT_ID"), denetci.uyari_metni(f["ad"], cagri_id, d))
+            eposta.gonder(f"Tezgah denetimi: {f['ad']}, puan {d['puan']}/10", denetci.uyari_metni(f["ad"], cagri_id, d))
     except Exception:
         log.exception("denetim_hatasi")
 
@@ -249,52 +246,6 @@ def vapi(govde: dict, arka: BackgroundTasks, f: dict = Depends(firma)):
             arka.add_task(denetle_ve_bildir, f, cagri["id"], mesajlar)
         log.info("cagri_bitti firma=%s sure=%s", f["kisa_ad"], m.get("durationSeconds"))
     return {}
-
-
-@app.post("/telegram/guncelleme")
-def telegram(govde: dict, x_telegram_bot_api_secret_token: str = Header(default="")):
-    """Telegram dugmeleri (ad onerisi karari) ve /start ile sohbet kimligi ogrenme."""
-    sir = os.getenv("TEZGAH_TELEGRAM_WEBHOOK_SIRRI", "")
-    if not sir or not hmac.compare_digest(sir, x_telegram_bot_api_secret_token):
-        raise HTTPException(status_code=401, detail="yetkisiz")
-    if "callback_query" in govde:
-        q = govde["callback_query"]
-        sohbet = str(((q.get("message") or {}).get("chat") or {}).get("id"))
-        try:
-            _, oneri_id, karar = (q.get("data") or "").split(":")
-            with baglanti() as c:
-                yetkili = c.run("""select 1 from ad_onerileri o join firmalar f on f.id=o.firma_id
-                                   where o.id=:i and f.telegram_chat_id=:s""", i=int(oneri_id), s=sohbet)
-                o = ogrenme.oneri_karari(c, int(oneri_id), karar == "e") if yetkili else None
-        except Exception:
-            log.exception("telegram_dugme_hatasi")
-            o = None
-        if not o:
-            bildirim.dugme_cevapla(q["id"], "Bu öneri bulunamadı.")
-            return {}
-        sonuc = "✅ Eklendi. Tezgah bu adı artık tüm bayiler için tanıyor." if o["durum"] == "onaylandi" \
-            else "❌ Eklenmedi. Sadece bu adı kullanan bayiler için hatırlanmaya devam eder."
-        kim = ((q.get("from") or {}).get("first_name") or "").strip()
-        if kim:
-            sonuc += f" (Karar: {kim})"
-        bildirim.dugme_cevapla(q["id"], "Kaydedildi")
-        bildirim.duzenle(sohbet, q["message"]["message_id"], f"{q['message'].get('text', '')}\n\n{sonuc}")
-    elif mesaj := govde.get("message"):
-        komut = ((mesaj.get("text") or "").split() or [""])[0].split("@")[0].lower()
-        if komut == "/start" or _bot_gruba_eklendi(mesaj):
-            sohbet = mesaj["chat"]["id"]
-            bildirim.gonder(str(sohbet), f"Merhaba, ben Tezgah. Sohbet kimliğiniz: {sohbet}. "
-                                         "Bunu Orkeflow'a iletin, siparişleriniz buraya gelsin.")
-    return {}
-
-
-def _bot_gruba_eklendi(mesaj: dict) -> bool:
-    """Bot yeni bir gruba eklendi mi: grup botla birlikte kuruldu ya da bot sonradan eklendi."""
-    if mesaj.get("group_chat_created") or mesaj.get("supergroup_chat_created"):
-        return True
-    bot_adi = os.getenv("TEZGAH_TELEGRAM_BOT_ADI", "TezgahSiparis_Bot").lower()
-    return any(u.get("is_bot") and (u.get("username") or "").lower() == bot_adi
-               for u in mesaj.get("new_chat_members") or [])
 
 
 def imza_dogru(govde: bytes, baslik: str, sir: str, simdi: float | None = None) -> bool:

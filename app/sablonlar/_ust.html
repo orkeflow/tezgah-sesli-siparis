@@ -3,9 +3,83 @@
     <a class="marka" href="/panel"><i></i>Tezgah</a>
     <span class="firma">{{ oturum.ad }}</span>
     <span class="bosluk"></span>
+    <a class="ust-bag" id="oneri-bag" href="/panel/oneriler"{% if not oturum.oneri_sayisi %} hidden{% endif %}>Öneriler <b id="oneri-sayi">{{ oturum.oneri_sayisi or 0 }}</b></a>
+    <button class="sade zil" id="zil" type="button" aria-pressed="false" title="Yeni siparişte zil">🔕</button>
     <form method="post" action="/panel/cikis" style="margin:0">
       <input type="hidden" name="csrf" value="{{ oturum.csrf }}">
       <button class="sade" type="submit">{% if oturum.kim %}{{ oturum.kim }} · {% endif %}Çıkış</button>
     </form>
   </div>
 </header>
+<style>
+.ust-bag{flex:none;text-decoration:none;font-size:14px;border:1px solid var(--cizgi);background:var(--yuzey);border-radius:999px;padding:5px 11px;white-space:nowrap}
+.ust-bag b{background:var(--vurgu);color:var(--vurgu-yazi);border-radius:999px;padding:0 7px;margin-left:4px;font-size:12px}
+.ust-bag[hidden]{display:none}
+.zil{font-size:17px;padding:6px 8px;flex:none}
+.zil[aria-pressed="true"]{color:var(--vurgu)}
+</style>
+<script>
+(function () {
+  var SON = "tezgah_son_no", SES = "tezgah_ses", GELEN = "tezgah_yeni_gelen";
+  var ilkBaslik = document.title, zil = document.getElementById("zil"), ctx = null;
+  function oku(d, k) { try { return d.getItem(k); } catch (e) { return null; } }
+  function yaz(d, k, v) { try { d.setItem(k, v); } catch (e) {} }
+  var yerel = window.localStorage, oturum = window.sessionStorage;
+  function sesAcik() { return oku(yerel, SES) === "1"; }
+  function dugme() {
+    var a = sesAcik();
+    zil.textContent = a ? "🔔" : "🔕";
+    zil.setAttribute("aria-pressed", a ? "true" : "false");
+    zil.title = a ? "Zil açık: yeni siparişte ses çalar. Kapatmak için dokunun." : "Zil kapalı. Yeni siparişte ses için dokunun.";
+  }
+  function hazirla() {
+    if (!ctx) { var A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A(); }
+    if (ctx && ctx.state === "suspended") ctx.resume();
+  }
+  function cal() {
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    [880, 1175, 880, 1175].forEach(function (f, i) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), b = t + i * 0.2;
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, b);
+      g.gain.exponentialRampToValueAtTime(0.35, b + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, b + 0.35);
+      o.connect(g); g.connect(ctx.destination); o.start(b); o.stop(b + 0.4);
+    });
+  }
+  function baslik() {
+    var n = parseInt(oku(oturum, GELEN) || "0", 10);
+    document.title = n > 0 ? "(" + n + ") Yeni sipariş · Tezgah" : ilkBaslik;
+  }
+  function gorduler() { yaz(oturum, GELEN, "0"); baslik(); }
+  zil.addEventListener("click", function () {
+    yaz(yerel, SES, sesAcik() ? "0" : "1");
+    if (sesAcik()) { hazirla(); cal(); }
+    dugme();
+  });
+  // Tarayicilar sesi ancak sayfaya bir kez dokunulduktan sonra calar.
+  document.addEventListener("click", function () { if (sesAcik()) hazirla(); gorduler(); });
+  window.addEventListener("focus", gorduler);
+  function sor() {
+    fetch("/panel/durum.json", { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        var onceki = oku(yerel, SON);
+        if (d.son_no) yaz(yerel, SON, d.son_no);
+        document.getElementById("oneri-sayi").textContent = d.oneri;
+        document.getElementById("oneri-bag").hidden = !d.oneri;
+        if (d.son_no && onceki && d.son_no !== onceki) {
+          yaz(oturum, GELEN, String(parseInt(oku(oturum, GELEN) || "0", 10) + 1));
+          baslik();
+          if (sesAcik()) { hazirla(); cal(); }
+          if (location.pathname === "/panel") setTimeout(function () { location.reload(); }, 1800);
+        }
+      })
+      .catch(function () {});
+  }
+  dugme(); baslik(); sor();
+  setInterval(sor, 15000);
+})();
+</script>

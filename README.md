@@ -1,8 +1,8 @@
 # Tezgah: telefonla sesli sipariş
 
 Toptancı ve dağıtımcıların telefonunu açan yapay zeka. Bayi arar, Tezgah konuşur, ürünleri firmanın
-listesinden bulur, siparişi özetleyip sesli onay alır, kaydeder ve firma yetkilisine Telegram'dan
-mesaj atar. İlk sektör: gıda ve içecek dağıtımı. **WhatsApp Sipariş Asistanından ayrı bir üründür;**
+listesinden bulur, siparişi özetleyip sesli onay alır, kaydeder; firma siparişi kendi panelinden görür
+(Telegram 2026-12-17'de kullanıcı kararıyla kaldırıldı). İlk sektör: gıda ve içecek dağıtımı. **WhatsApp Sipariş Asistanından ayrı bir üründür;**
 kod, veritabanı ve anahtar paylaşmaz.
 
 Araştırma ve kararlar: Notion > 🧭 Orkeflow > Ürün planları > "Tezgah: Sesli Sipariş Araştırması".
@@ -20,15 +20,11 @@ Araştırma ve kararlar: Notion > 🧭 Orkeflow > Ürün planları > "Tezgah: Se
 
 ## Öğrenme ve denetim
 - **Ürün adı öğrenme** (`app/ogrenme.py`): sipariş kalemindeki `bayinin_soyledigi` bayiye özel kaydedilir
-  (`bayi_urun_adlari`); aynı söz `TEZGAH_ONERI_ESIGI` (2) farklı bayide görülünce firmaya Telegram'dan düğmeli
-  öneri gider (`ad_onerileri`), onaylanınca ürünün diğer adlarına eklenip vektörü yenilenir.
+  (`bayi_urun_adlari`); aynı söz `TEZGAH_ONERI_ESIGI` (2) farklı bayide görülünce panelin „Öneriler” sayfasına
+  düşer (`ad_onerileri`); firma Ekle/Ekleme der, karar veren `karar_veren`e yazılır. Onaylanınca ürünün diğer adlarına eklenip vektörü yenilenir.
 - **Denetçi** (`app/denetci.py`): Vapi görüşme sonu raporunda konuşmayı `gpt-5.4-mini` puanlar, `cagrilar.denetim`e
-  yazar, yüksek/orta önemli sorun varsa `TEZGAH_OPERATOR_CHAT_ID`'ye bildirir.
-- Telegram düğmeleri: `POST /telegram/guncelleme` (`araclar/telegram_webhook.py` ile bağlanır). Yeni firma sohbet
-  kimliğini bota `/start` yazarak öğrenir.
-- Telegram kurulumu: firmaya önerilen yol ekip grubu. Bot gruba eklenince (ya da /start) sohbet kimliğini kendisi yazar
-  (`TEZGAH_TELEGRAM_BOT_ADI`, varsayılan TezgahSiparis_Bot); düğme kararına basanın adı eklenir.
-  Bağlama: `python araclar/telegram_bagla.py ata <kisa-ad> <chat_id>`.
+  yazar, yüksek/orta önemli sorun varsa `TEZGAH_UYARI_EPOSTA`'ya (info@orkeflow.com) Gmail API ile e-posta atar
+  (`app/eposta.py`, `GMAIL_*` değişkenleri; yoksa yalnız kayda yazar).
 
 ## Toptancı paneli (`app/panel.py`, `app/panel_veri.py`, `app/sablonlar/`)
 Yalnız toptancı içindir; bayi panele giremez. Giriş: Orkeflow firmaya kalıcı bir link verir
@@ -36,16 +32,18 @@ Yalnız toptancı içindir; bayi panele giremez. Giriş: Orkeflow firmaya kalıc
 kısmında durur, sunucu kayıtlarına ve link önizlemesine gitmez; sayfa çalışanın adını sorar ve POST eder. Aynı link
 firmadaki herkes içindir; yalnız sha256 özeti `panel_girisleri`'nde saklanır. Yeni link üretmek eskisini ve açık
 oturumları geçersiz kılar (çalışan ayrılınca). Oturum çerezi `tezgah_oturum` (HttpOnly, Secure, 30 gün, yol `/panel`);
-formlar oturuma bağlı CSRF değeriyle korunur. Telegram'daki `/panel` komutu kullanıcı kararıyla kaldırıldı (2026-12-06).
-- Liste: tarih aralığı, durum, bayi araması; dakikada bir yenilenir. Ayrıntı: kalemler, bayi, görüşme özeti, geçmiş.
+formlar oturuma bağlı CSRF değeriyle korunur.
+- Liste: tarih aralığı, durum, bayi araması; dakikada bir yenilenir. Her sayfa 15 sn'de bir `/panel/durum.json`'a
+  sorar; yeni sipariş gelince zil çalar (üstteki 🔔 ile açılır, tarayıcı ilk dokunuştan önce ses çalmaz) ve sekme
+  başlığı „(n) Yeni sipariş” olur. Bekleyen ad önerisi varsa üstte „Öneriler n” görünür (`/panel/oneriler`). Ayrıntı: kalemler, bayi, görüşme özeti, geçmiş.
 - Durumlar `yeni → hazirlaniyor → yolda → teslim`, `yeni|hazirlaniyor → iptal`. İptal ve teslim son durumdur.
-  İptalde stok geri eklenir ve gruba not düşer. Her değişiklik `siparis_hareketleri`'ne kimin yaptığıyla yazılır.
-- Adres `TEZGAH_PANEL_ADRESI` (varsayılan Railway adresi). Şema: `sema/0004_panel.sql`.
+  İptalde stok geri eklenir. Her değişiklik `siparis_hareketleri`'ne kimin yaptığıyla yazılır.
+- Adres `TEZGAH_PANEL_ADRESI` (varsayılan Railway adresi). Şema: `sema/0004_panel.sql`, `sema/0005_oneri_karar_veren.sql`.
 - Link aynı kalsın, sadece açık oturumlar kapansın: `python araclar/panel_oturum_kapat.py <kisa-ad>`.
   Canlı deneme: `python araclar/panel_dene.py`.
 
 ## Rehberler (`rehberler/`)
-- `musteri_rehberi.html`: firmaya giden kurulum rehberi (listeler, telefon yönlendirme, Telegram, deneme),
+- `musteri_rehberi.html`: firmaya giden kurulum rehberi (listeler, telefon yönlendirme, panel, deneme),
   https://claude.ai/artifact/J9FThUksSqC7oYZka9HbZh
 - `ornek_kurulum.html`: hayali Ege Gıda üzerinden gün gün kurulum (Orkeflow için),
   https://claude.ai/artifact/KSCifXNGPUoxfn8o4edV16
@@ -78,7 +76,7 @@ sürümü reddetmesin diye). Gözcüler gövdedeki `sorunlu`'ya bakar.
    talimatı, araçları ve ürün/bayi adlarını koyar; ilk çalışmada `firmalar.vapi_asistan_id`'yi yazar, sonra günceller).
    Seçenekler: `--model`, `--ses <11labs voiceId | azure>`. Başka bir ElevenLabs sesi seçilirse önce
    `python araclar/vapi_ses.py <voice_id>`. Kontrol: `araclar/vapi_kontrol.py`, sohbet denemesi: `araclar/vapi_sohbet_dene.py`.
-5. Telegram: firma grubu bota ekler (sohbet kimliği kendiliğinden yazılır) ya da `telegram_bagla.py ata <kisa-ad> <chat_id>`.
+5. Panel: `python araclar/panel_linki.py <kisa-ad>` ile linki üret, firmaya ver.
 6. Telefon: firmanın Netgsm numarası Vapi'ye bağlanır ve asistana atanır (yukarıda "Rehberler").
 
 ## Kurulum ve deploy
