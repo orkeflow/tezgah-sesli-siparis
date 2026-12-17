@@ -39,7 +39,7 @@
     {% for s in siparisler %}
     <a class="satir" role="listitem" href="/panel/siparis/{{ s.no|urlencode }}">
       <span class="no"><b>{{ s.no }}</b><small class="soluk">{% if bas != bit %}{{ s.tarih }} {% endif %}{{ s.saat }}</small></span>
-      <span class="bayi"><b>{{ s.bayi_ad }}</b><small class="soluk">{{ s.bayi_kod }}</small></span>
+      <span class="bayi"><b>{{ s.bayi_ad }}</b><small class="soluk">{{ s.bayi_kod }}</small>{% if s.numara_dogrulandi == false %}<small class="uyari">Numara tanınmadı</small>{% endif %}</span>
       <span class="sag kalem">{{ s.kalem_sayisi }} kalem</span>
       <span class="sag tutar">{% if s.toplam %}{{ s.toplam|tl }} TL{% else %}<span class="soluk">·</span>{% endif %}</span>
       <span class="drm"><span class="rozet d-{{ s.durum }}">{{ DURUMLAR[s.durum] }}</span></span>

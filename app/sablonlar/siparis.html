@@ -13,6 +13,11 @@
     <span class="rozet d-{{ s.durum }}">{{ DURUMLAR[s.durum] }}</span>
   </div>
 
+  {% if s.numara_dogrulandi == false %}
+  <p class="kart dogrulama"><span class="uyari">Numara tanınmadı.</span> Bu sipariş bayinin kayıtlı numarası dışında
+    bir numaradan verildi. Hazırlamadan önce bayiyi kayıtlı numarasından arayıp doğrulayın.</p>
+  {% endif %}
+
   {% if s.sonraki %}
   <div class="eylemler">
     {% for d in s.sonraki %}

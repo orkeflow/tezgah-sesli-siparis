@@ -60,19 +60,25 @@ def bilgi_ara(c, firma_id: int, soru: str, adet: int = 3) -> dict:
     return {"bulundu": bool(uygun), "parcalar": uygun}
 
 
-def bayi_bul(c, firma_id: int, tel: str | None = None, ad_veya_kod: str | None = None) -> dict:
+def numara_bayileri(c, firma_id: int, tel: str | None) -> list[dict]:
+    """Arayan numaranin kayitli oldugu aktif bayiler. Telefonla kimlik bu baga dayanir."""
     t = telefon(tel)
-    if t:
-        r = satirlar(c, "select kod, ad, yetkili, bolge from bayiler where firma_id=:f and telefon=:t",
-                     f=firma_id, t=t)
-        if r:
-            return {"bulundu": True, "kaynak": "telefon", "bayiler": r}
+    if not t:
+        return []
+    return satirlar(c, "select kod, ad, yetkili, bolge from bayiler where firma_id=:f and telefon=:t and aktif",
+                    f=firma_id, t=t)
+
+
+def bayi_bul(c, firma_id: int, tel: str | None = None, ad_veya_kod: str | None = None) -> dict:
+    r = numara_bayileri(c, firma_id, tel)
+    if r:
+        return {"bulundu": True, "kaynak": "telefon", "bayiler": r}
     if ad_veya_kod:
         m = sade(ad_veya_kod)
         r = satirlar(c, """
             select kod, ad, yetkili, bolge,
                    greatest(similarity(arama_metni, :m), word_similarity(:m, arama_metni)) as skor
-            from bayiler where firma_id=:f
+            from bayiler where firma_id=:f and aktif
               and (lower(kod) = :m or greatest(similarity(arama_metni, :m), word_similarity(:m, arama_metni)) > 0.35)
             order by (lower(kod) = :m) desc, skor desc limit 3""", f=firma_id, m=m)
         for b in r:

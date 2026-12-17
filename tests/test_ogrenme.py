@@ -64,3 +64,43 @@ def test_eposta_iletisi_turkce_konu_tasir():
     from app import eposta
     m = message_from_bytes(base64.urlsafe_b64decode(eposta.ileti("a@orkeflow.com", "info@orkeflow.com", "Tezgah denetimi: Ege Gıda", "Görüşme")))
     assert str(make_header(decode_header(m["Subject"]))) == "Tezgah denetimi: Ege Gıda" and m["To"] == "info@orkeflow.com"
+
+
+# --- iptalde ogrenilen ad geri alinir, stok urun basina toplamla doner (guvenlik taramasi X-dfb3774798, X-649bd3c516) ---
+
+class _IptalBag:
+    def __init__(self):
+        self.sorgular, self.columns = [], None
+
+    def run(self, sql, **p):
+        s = " ".join(sql.split())
+        self.sorgular.append((s, p))
+        self.columns = None
+        if s.startswith("select id, durum from siparisler"):
+            self.columns = [{"name": "id"}, {"name": "durum"}]
+            return [[5, "yeni"]]
+        if s.startswith("update siparisler set durum"):
+            return [[5]]
+        if "bayinin_soyledigi" in s and s.startswith("select"):
+            assert "numara_dogrulandi" in s           # dogrulanmamis siparis zaten ogretmedi, geri alinacak bir sey yok
+            self.columns = [{"name": "bayi_id"}, {"name": "urun_id"}, {"name": "bayinin_soyledigi"}]
+            return [[3, 9, "iki koli beşlik yağ"]]
+        return []
+
+
+def test_iptal_ogrenilen_adi_geri_alir():
+    from app import panel_veri
+    c = _IptalBag()
+    panel_veri.durum_degistir(c, 7, "TZ-1", "iptal", "Ahmet")
+    ad = [(s, p) for s, p in c.sorgular if "bayi_urun_adlari" in s]
+    assert any(s.startswith("update bayi_urun_adlari set sayac = sayac - 1") and p["i"] == "5 yag" and p["b"] == 3
+               and p["u"] == 9 and p["f"] == 7 for s, p in ad)
+    assert any(s.startswith("delete from bayi_urun_adlari") and "sayac <= 0" in s for s, p in ad)
+
+
+def test_iptal_stogu_urun_basina_toplamla_geri_koyar():
+    from app import panel_veri
+    c = _IptalBag()
+    panel_veri.durum_degistir(c, 7, "TZ-1", "iptal", "Ahmet")
+    stok = [s for s, p in c.sorgular if s.startswith("update urunler")]
+    assert len(stok) == 1 and "sum(miktar)" in stok[0] and "group by urun_id" in stok[0]

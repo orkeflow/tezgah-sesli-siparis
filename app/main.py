@@ -142,6 +142,12 @@ def arac_gecen_siparis(g: GecenSiparis, f: dict = Depends(firma)):
 
 @app.post("/f/{kisa_ad}/arac/siparis_kaydet")
 def arac_siparis_kaydet(g: SiparisKaydet, arka: BackgroundTasks, f: dict = Depends(firma)):
+    return _siparis_kaydet(g, arka, f)   # firma anahtari sahibi (guvenilir) dogrudan cagiriyor
+
+
+def _siparis_kaydet(g: SiparisKaydet, arka: BackgroundTasks, f: dict, numara_dogrulandi: bool = True) -> dict:
+    """numara_dogrulandi=False: arayan numara kayitli bir bayiye ait degil; siparis panelde firma dogrulamasina
+    isaretli duser ve bayinin urun adlarini ogretmez (baskasi adina verilmis olabilir)."""
     if not onay_var_mi(g.bayi_onay_sozu):
         log.info("siparis_onaysiz firma=%s soz=%r", f["kisa_ad"], g.bayi_onay_sozu)
         return {"kaydedildi": False, "sorunlar": [{
@@ -150,16 +156,26 @@ def arac_siparis_kaydet(g: SiparisKaydet, arka: BackgroundTasks, f: dict = Depen
                         "onu isle, sonra ozeti yeniden oku ve acikca onaylayip onaylamadigini sor."}]}
     try:
         with baglanti() as c:
-            s = siparis.kaydet(c, f["id"], g.bayi_kodu, [k.model_dump() for k in g.kalemler], g.notu, g.cagri_id)
+            s = siparis.kaydet(c, f["id"], g.bayi_kodu, [k.model_dump() for k in g.kalemler], g.notu, g.cagri_id,
+                               numara_dogrulandi=numara_dogrulandi)
     except siparis.SiparisHatasi as e:
         log.info("siparis_reddedildi firma=%s sorunlar=%s", f["kisa_ad"], e.sorunlar)
         return {"kaydedildi": False, "sorunlar": e.sorunlar}
-    eslesme = [(k.bayinin_soyledigi, k.urun_kodu) for k in g.kalemler if k.bayinin_soyledigi]
-    if eslesme:
+    # urun basina ilk soz (siparis.kaydet de onu saklar): iptalde geri alinan ile ogrenilen ayni olsun
+    eslesme, gorulen = [], set()
+    for k in g.kalemler:
+        a = k.urun_kodu.strip().lower()
+        if k.bayinin_soyledigi and k.bayinin_soyledigi.strip() and a not in gorulen:
+            gorulen.add(a)
+            eslesme.append((k.bayinin_soyledigi, k.urun_kodu))
+    if eslesme and numara_dogrulandi:
         arka.add_task(siparisten_ogren, f, s["bayi"]["id"], eslesme)
-    log.info("siparis_kaydedildi firma=%s no=%s", f["kisa_ad"], s["siparis_no"])
-    return {"kaydedildi": True, "siparis_no": s["siparis_no"], "kalemler": s["kalemler"],
-            "liste_toplami_tl": round(s["toplam"], 2)}
+    log.info("siparis_kaydedildi firma=%s no=%s numara_dogrulandi=%s", f["kisa_ad"], s["siparis_no"], numara_dogrulandi)
+    sonuc = {"kaydedildi": True, "siparis_no": s["siparis_no"], "kalemler": s["kalemler"],
+             "liste_toplami_tl": round(s["toplam"], 2)}
+    if not numara_dogrulandi:
+        sonuc["numara_dogrulanmadi"] = True   # ajan: "firma kayitli numaranizdan dogrulayacak" der
+    return sonuc
 
 
 def siparisten_ogren(f: dict, bayi_id: int, eslesme: list[tuple[str, str]]):
@@ -198,23 +214,55 @@ _VAPI_ARACLAR = {
     "urun_ara": (UrunAra, arac_urun_ara),
     "bilgi_ara": (BilgiAra, arac_bilgi_ara),
     "gecen_siparis": (GecenSiparis, arac_gecen_siparis),
-    "siparis_kaydet": (SiparisKaydet, arac_siparis_kaydet),
+    "siparis_kaydet": (SiparisKaydet, _siparis_kaydet),
 }
+
+
+def _numara_bayileri(f: dict, arayan: str | None) -> list[dict]:
+    with baglanti() as c:
+        return arama.numara_bayileri(c, f["id"], arayan)
 
 
 def _vapi_arac(ad: str, arg: dict, f: dict, arayan: str | None, cagri_id: str | None, arka: BackgroundTasks):
     if ad not in _VAPI_ARACLAR:
         return {"hata": f"bilinmeyen arac: {ad}"}
     model, isleyici = _VAPI_ARACLAR[ad]
-    if ad == "bayi_bul" and not arg.get("telefon") and not arg.get("ad_veya_kod"):
-        arg = {**arg, "telefon": arayan}       # arayan numarayi sunucu ekler, ajan bilmek zorunda degil
     if ad == "siparis_kaydet":
         arg = {**arg, "cagri_id": cagri_id}
     try:
         g = model(**arg)
     except ValidationError as e:
         return {"hata": "eksik ya da hatali bilgi", "ayrinti": [x["loc"] for x in e.errors()]}
-    return isleyici(g, arka, f) if ad == "siparis_kaydet" else isleyici(g, f)
+    if ad == "bilgi_ara":
+        return isleyici(g, f)
+    # Bayi kimligi arayan numaradan gelir (sunucu ekler, ajanin soyledigi ad/koddan degil). Kayitli numara yalniz
+    # kendi bayisi adina islem yapar. Kayitli olmayan numara ad/kodla bayi secebilir ama bayinin gecmisini, iletisim
+    # bilgisini ve aliskanliklarini goremez; siparisi panelde firma dogrulamasina isaretli duser.
+    numara = _numara_bayileri(f, arayan)
+    kodlar = {b["kod"].lower() for b in numara}
+    if ad == "bayi_bul":
+        if numara:
+            return {"bulundu": True, "kaynak": "telefon", "bayiler": numara}
+        if not g.ad_veya_kod:
+            return {"bulundu": False, "bayiler": []}
+        sonuc = isleyici(BayiBul(ad_veya_kod=g.ad_veya_kod), f)
+        return {**sonuc, "bayiler": [{"kod": b["kod"], "ad": b["ad"]} for b in sonuc.get("bayiler", [])],
+                "dogrulanmadi": True}
+    if ad == "urun_ara":
+        if g.bayi_kodu and g.bayi_kodu.strip().lower() not in kodlar:
+            g = g.model_copy(update={"bayi_kodu": None})
+        return isleyici(g, f)
+    if ad == "gecen_siparis":
+        if not numara:
+            return {"bulundu": False, "neden": "numara_dogrulanmadi"}
+        if g.bayi_kodu.strip().lower() not in kodlar:
+            return {"bulundu": False, "neden": "bayi_numarasi_eslesmiyor"}
+        return isleyici(g, f)
+    if numara and g.bayi_kodu.strip().lower() not in kodlar:
+        return {"kaydedildi": False, "sorunlar": [{
+            "sorun": "bayi_numarasi_eslesmiyor",
+            "aciklama": "Bu numara baska bir bayiye kayitli. Siparisi yalniz bu numaranin bayisi adina alabilirsin."}]}
+    return isleyici(g, arka, f, numara_dogrulandi=bool(numara))
 
 
 @app.post("/vapi/{kisa_ad}")

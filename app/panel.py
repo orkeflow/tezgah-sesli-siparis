@@ -76,11 +76,10 @@ async def giris(istek: Request):
     form = await _form(istek)
     kim = " ".join(form.get("ad", "").split())[:40] or None
     with baglanti() as c:
-        firma_id = panel_veri.anahtarla_firma(c, form.get("k", "")) if form.get("k") else None
-        if not firma_id:
-            return _mesaj("Link geçersiz", "Bu panel linki artık geçerli değil. Yeni link için Orkeflow'a yazın.", 401)
-        oturum = panel_veri.oturum_ac(c, firma_id, kim)
-    log.info("panel_giris firma=%s", firma_id)
+        oturum = panel_veri.linkle_oturum_ac(c, form.get("k", ""), kim) if form.get("k") else None
+    if not oturum:
+        return _mesaj("Link geçersiz", "Bu panel linki artık geçerli değil. Yeni link için Orkeflow'a yazın.", 401)
+    log.info("panel_giris")
     r = RedirectResponse("/panel", status_code=303)
     r.set_cookie(CEREZ, oturum, max_age=int(panel_veri.OTURUM_SURESI.total_seconds()), path="/panel",
                  httponly=True, secure=True, samesite="lax")

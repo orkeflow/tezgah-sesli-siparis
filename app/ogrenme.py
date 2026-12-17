@@ -48,7 +48,7 @@ def aliskanlik(c, firma_id: int, bayi_kodu: str | None, sorgu: str) -> dict | No
     r = satirlar(c, """
         select u.kod, u.ad, u.birim, u.koli_ici, u.fiyat, u.stok, a.sayac
         from bayi_urun_adlari a join bayiler b on b.id = a.bayi_id join urunler u on u.id = a.urun_id
-        where a.firma_id = :f and lower(b.kod) = lower(:k) and u.aktif and similarity(a.ifade, :i) >= 0.75
+        where a.firma_id = :f and lower(b.kod) = lower(:k) and b.aktif and u.aktif and similarity(a.ifade, :i) >= 0.75
         order by similarity(a.ifade, :i) desc, a.sayac desc, a.son_kullanim desc limit 1""",
                  f=firma_id, k=bayi_kodu.strip(), i=ifade)
     return r[0] if r else None
@@ -80,6 +80,24 @@ def siparisten_ogren(c, firma_id: int, bayi_id: int, eslesmeler: list[tuple[str,
             yeni_oneriler.append({"id": r[0][0], "ifade_orijinal": orijinal.strip(), "urun_ad": urun["ad"],
                                   "bayi_sayisi": bayi_sayisi})
     return yeni_oneriler
+
+
+def iptalde_geri_al(c, firma_id: int, siparis_id: int) -> None:
+    """Iptal edilen siparisten ogrenilen bayi adlarini geri alir: sayac bir azalir, sifira inen ad silinir.
+    Yoksa tek bir sahte siparis bayinin sozunu kalici olarak yanlis urune baglardi. Yalniz numarasi dogrulanmis
+    siparisler ogretir, geri alinacak olan da onlardir."""
+    for k in satirlar(c, """select s.bayi_id, k.urun_id, k.bayinin_soyledigi
+                            from siparis_kalemleri k join siparisler s on s.id = k.siparis_id
+                            where k.siparis_id=:s and s.firma_id=:f and s.numara_dogrulandi
+                              and k.bayinin_soyledigi is not null""", s=siparis_id, f=firma_id):
+        ifade = ifade_temizle(k["bayinin_soyledigi"])
+        if len(ifade) < 2:
+            continue
+        p = dict(f=firma_id, b=k["bayi_id"], i=ifade, u=k["urun_id"])
+        c.run("""update bayi_urun_adlari set sayac = sayac - 1
+                 where firma_id=:f and bayi_id=:b and ifade=:i and urun_id=:u""", **p)
+        c.run("""delete from bayi_urun_adlari
+                 where firma_id=:f and bayi_id=:b and ifade=:i and urun_id=:u and sayac <= 0""", **p)
 
 
 def oneri_karari(c, firma_id: int, oneri_id: int, onay: bool, kim: str | None = None) -> dict | None:

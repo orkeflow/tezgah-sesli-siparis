@@ -65,19 +65,26 @@ def urunleri_yukle(c, firma_id: int, yol: Path):
 
 
 def bayileri_yukle(c, firma_id: int, yol: Path):
-    n = 0
+    """Bayi listesi tam listedir (urunlerdeki gibi): dosyada olmayan bayi pasif olur. Pasif bayi telefonla ya da
+    adla tanınmaz, siparis veremez; eski siparisleri panelde kalir. Yeniden listeye girerse aktif olur."""
+    kodlar = []
     for s in excel_satirlari(yol):
         kod, ad = _metin(s.get("Kod")), _metin(s.get("Bayi Adı"))
         if not kod or not ad:
             continue
-        c.run("""insert into bayiler (firma_id, kod, ad, yetkili, telefon, adres, bolge, arama_metni)
-                 values (:f, :kod, :ad, :y, :t, :a, :b, :m)
+        c.run("""insert into bayiler (firma_id, kod, ad, yetkili, telefon, adres, bolge, arama_metni, aktif)
+                 values (:f, :kod, :ad, :y, :t, :a, :b, :m, true)
                  on conflict (firma_id, kod) do update set ad=excluded.ad, yetkili=excluded.yetkili,
-                   telefon=excluded.telefon, adres=excluded.adres, bolge=excluded.bolge, arama_metni=excluded.arama_metni""",
+                   telefon=excluded.telefon, adres=excluded.adres, bolge=excluded.bolge, arama_metni=excluded.arama_metni,
+                   aktif=true""",
               f=firma_id, kod=kod, ad=ad, y=_metin(s.get("Yetkili")), t=telefon(_metin(s.get("Telefon"))),
               a=_metin(s.get("Adres")), b=_metin(s.get("Bölge")), m=sade(f"{ad} {kod}"))
-        n += 1
-    print("bayi:", n)
+        kodlar.append(kod)
+    if not kodlar:
+        sys.exit("bayi dosyasinda gecerli satir yok; hicbir bayi pasif yapilmadi")
+    pasif = c.run("update bayiler set aktif=false where firma_id=:f and aktif and not (kod = any(cast(:k as text[]))) "
+                  "returning kod", f=firma_id, k=kodlar)
+    print("bayi:", len(kodlar), "| listede olmadigi icin pasif yapilan:", len(pasif or []))
 
 
 def bilgiyi_yukle(c, firma_id: int, yol: Path):

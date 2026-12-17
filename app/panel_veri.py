@@ -4,6 +4,7 @@ import hashlib
 import secrets
 from datetime import date, datetime, time, timedelta
 
+from . import ogrenme
 from .db import satirlar
 from .metin import sade
 from .siparis import TR_SAATI
@@ -29,29 +30,36 @@ def gecis_izinli(eski: str, yeni: str) -> bool:
 # --- giris ve oturum ---
 
 def panel_linki_olustur(c, firma_id: int) -> str:
-    """Firmaya verilecek kalici giris anahtari. Yenisi eskisini ve acik oturumlari gecersiz kilar."""
-    firma_oturumlarini_kapat(c, firma_id)
-    c.run("delete from panel_girisleri where firma_id=:f", f=firma_id)
+    """Firmaya verilecek kalici giris anahtari. Yenisi eskisini ve acik oturumlari gecersiz kilar.
+    Tek islemde: link silinince ondan acilmis oturumlar da gider (giris_id, on delete cascade); link satirinin
+    kilidi yaristan giris tamamlanana kadar bekletir, ardindan onun oturumunu da siler."""
     anahtar = secrets.token_urlsafe(32)
-    c.run("""insert into panel_girisleri (firma_id, token_ozet, son_kullanma)
-             values (:f, :o, now() + interval '10 years')""", f=firma_id, o=_ozet(anahtar))
+    c.run("begin")
+    try:
+        c.run("delete from panel_girisleri where firma_id=:f", f=firma_id)
+        c.run("delete from panel_oturumlari where firma_id=:f", f=firma_id)   # linke bagli olmayan eski oturumlar
+        c.run("""insert into panel_girisleri (firma_id, token_ozet, son_kullanma)
+                 values (:f, :o, now() + interval '10 years')""", f=firma_id, o=_ozet(anahtar))
+        c.run("commit")
+    except Exception:
+        c.run("rollback")
+        raise
     return anahtar
 
 
-def anahtarla_firma(c, anahtar: str) -> int | None:
-    """Gecerli firma linkiyse firma kimligini doner, son kullanim zamanini isler."""
-    r = c.run("""update panel_girisleri set kullanildi = now()
-                 where token_ozet=:o and son_kullanma > now() returning firma_id""", o=_ozet(anahtar or ""))
-    return r[0][0] if r else None
-
-
-def oturum_ac(c, firma_id: int, kim: str | None) -> str:
+def linkle_oturum_ac(c, anahtar: str, kim: str | None) -> str | None:
+    """Link gecerliyse ona bagli oturum acar, cerez degerini doner; degilse None.
+    Link denetimi ve oturum tek sorgu: link silinirken yarisan giris ya bekler ya hic oturum acamaz."""
     c.run("delete from panel_oturumlari where son_kullanma < now()")
     token = secrets.token_urlsafe(32)
-    c.run("""insert into panel_oturumlari (firma_id, token_ozet, csrf, kim, son_kullanma)
-             values (:f, :o, :x, :k, now() + make_interval(secs => :s))""",
-          f=firma_id, o=_ozet(token), x=secrets.token_urlsafe(24), k=kim, s=OTURUM_SURESI.total_seconds())
-    return token
+    r = c.run("""with g as (update panel_girisleri set kullanildi = now()
+                            where token_ozet=:o and son_kullanma > now() returning id, firma_id)
+                 insert into panel_oturumlari (firma_id, giris_id, token_ozet, csrf, kim, son_kullanma)
+                 select firma_id, id, :t, :x, :k, now() + make_interval(secs => :s) from g
+                 returning firma_id""",
+              o=_ozet(anahtar or ""), t=_ozet(token), x=secrets.token_urlsafe(24), k=kim,
+              s=OTURUM_SURESI.total_seconds())
+    return token if r else None
 
 
 def oturum_bul(c, token: str) -> dict | None:
@@ -79,7 +87,7 @@ def _tr(an: datetime) -> datetime:
 
 
 def siparisler(c, firma_id: int, bas: date, bit: date, ara: str | None = None, durum: str | None = None) -> list[dict]:
-    sql = """select s.no, s.olusturma, s.durum, s.toplam, b.ad as bayi_ad, b.kod as bayi_kod,
+    sql = """select s.no, s.olusturma, s.durum, s.toplam, s.numara_dogrulandi, b.ad as bayi_ad, b.kod as bayi_kod,
                     (select count(*) from siparis_kalemleri k where k.siparis_id = s.id) as kalem_sayisi
              from siparisler s join bayiler b on b.id = s.bayi_id
              where s.firma_id=:f and s.olusturma >= :bas and s.olusturma < :bit"""
@@ -102,7 +110,8 @@ def siparisler(c, firma_id: int, bas: date, bit: date, ara: str | None = None, d
 
 def siparis(c, firma_id: int, no: str) -> dict | None:
     r = satirlar(c, """select s.id, s.no, s.durum, s.notu, s.toplam, s.cagri_id, s.olusturma,
-                              b.ad as bayi_ad, b.kod as bayi_kod, b.yetkili, b.telefon, b.adres, b.bolge
+                              b.ad as bayi_ad, b.kod as bayi_kod, b.yetkili, b.telefon, b.adres, b.bolge,
+                              s.numara_dogrulandi
                        from siparisler s join bayiler b on b.id = s.bayi_id
                        where s.firma_id=:f and s.no=:n""", f=firma_id, n=no)
     if not r:
@@ -141,8 +150,11 @@ def durum_degistir(c, firma_id: int, no: str, yeni: str, kim: str | None) -> dic
         if not c.run("update siparisler set durum=:y where id=:i and durum=:e returning id", y=yeni, i=sid, e=eski):
             raise DurumHatasi("Sipariş bu arada başka biri tarafından değiştirildi. Sayfayı yenileyin.")
         if yeni == "iptal":
-            c.run("""update urunler u set stok = u.stok + k.miktar from siparis_kalemleri k
-                     where k.siparis_id=:s and u.id = k.urun_id and u.stok is not null""", s=sid)
+            # urun basina toplam: eski siparislerde ayni urun iki satir olabilir, satir satir eklemek birini kacirir
+            c.run("""update urunler u set stok = u.stok + k.m
+                     from (select urun_id, sum(miktar) as m from siparis_kalemleri where siparis_id=:s group by urun_id) k
+                     where u.id = k.urun_id and u.stok is not null""", s=sid)
+            ogrenme.iptalde_geri_al(c, firma_id, sid)
         c.run("insert into siparis_hareketleri (siparis_id, eski, yeni, kim) values (:s, :e, :y, :k)",
               s=sid, e=eski, y=yeni, k=kim)
         c.run("commit")
