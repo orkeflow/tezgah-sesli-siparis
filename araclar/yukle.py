@@ -21,8 +21,11 @@ from app.ogrenme import urun_anlam_metni
 
 
 def excel_satirlari(yol: Path) -> list[dict]:
-    sayfa = openpyxl.load_workbook(yol, read_only=True, data_only=True).active
-    satirlar = list(sayfa.iter_rows(values_only=True))
+    kitap = openpyxl.load_workbook(yol, read_only=True, data_only=True)
+    try:
+        satirlar = list(kitap.active.iter_rows(values_only=True))
+    finally:
+        kitap.close()   # salt okunur kitap dosyayi acik tutar (Windows'ta dosya silinemez/degistirilemez)
     basliklar = [str(b).strip() if b else "" for b in satirlar[0]]
     return [dict(zip(basliklar, s)) for s in satirlar[1:] if any(v not in (None, "") for v in s)]
 
